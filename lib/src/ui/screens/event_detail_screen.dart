@@ -6,6 +6,7 @@ import 'package:txt_invite/src/models/comment.dart';
 import 'package:txt_invite/src/models/event.dart';
 import 'package:txt_invite/src/models/guest.dart';
 import 'package:txt_invite/src/models/rsvp.dart';
+import 'package:txt_invite/src/services/downloader/downloader_service.dart';
 import 'package:txt_invite/src/ui/widgets/promo_footer.dart';
 import 'package:txt_invite/src/ui/widgets/countdown_timer.dart';
 import 'package:txt_invite/src/utils/constants.dart';
@@ -15,7 +16,6 @@ import 'package:add_2_calendar/add_2_calendar.dart' as add2calendar;
 import 'package:txt_invite/src/services/api.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:enough_icalendar/enough_icalendar.dart';
-import 'dart:html' as html;
 import 'package:txt_invite/src/ui/widgets/loading_indicator.dart';
 
 class EventDetailScreen extends StatefulWidget {
@@ -178,7 +178,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     );
   }
 
-  void _createIcsFile(Event event) {
+  void _createIcsFile(Event event) async {
     final invite = VCalendar.createEvent(
       summary: event.title,
       description: event.description,
@@ -187,17 +187,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       end: event.endTime,
       organizer: OrganizerProperty('"${event.createdByName}":'),
     );
-    print(invite.toString());
-    _downloadIcsFile(invite.toString(), '${event.title}.ics');
-  }
 
-  void _downloadIcsFile(String content, String fileName) {
-    final blob = html.Blob([content]);
-    final url = html.Url.createObjectUrlFromBlob(blob);
-    html.AnchorElement(href: url)
-      ..setAttribute('download', fileName)
-      ..click();
-    html.Url.revokeObjectUrl(url);
+   final bytes = Uint8List.fromList(invite.toString().codeUnits);
+    await FileDownloader.downloadFile(bytes: bytes, fileName: '${event.title}.ics', mimeType: 'text/calendar');
   }
 
   @override
