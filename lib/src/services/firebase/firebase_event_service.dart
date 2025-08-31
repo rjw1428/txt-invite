@@ -23,6 +23,21 @@ class FirebaseEventService implements EventService {
 
   @override
   Future<void> deleteEvent(String eventId) async {
+    await _firestore.collection('events').doc(eventId).collection('guestList').get().then((snapshot) {
+      for (var doc in snapshot.docs) {
+        doc.reference.delete();
+      }
+    });
+    await _firestore.collection('events').doc(eventId).collection('rsvps').get().then((snapshot) {
+      for (var doc in snapshot.docs) {
+        doc.reference.delete();
+      }
+    });
+    await _firestore.collection('events').doc(eventId).collection('comments').get().then((snapshot) {
+      for (var doc in snapshot.docs) {
+        doc.reference.delete();
+      }
+    });
     await _firestore.collection('events').doc(eventId).delete();
   }
 
@@ -42,14 +57,21 @@ class FirebaseEventService implements EventService {
         .where('createdBy', isEqualTo: uid)
         .where('endTime', isGreaterThanOrEqualTo: filterTime)
         .where('status', isEqualTo: EventStatus.active.toString())
-        .orderBy('startTime')
+        .orderBy('startTime', descending: false)
         .limit(5);
 
     if (lastDocument != null) {
       query = query.startAfterDocument(lastDocument);
     }
 
-    final snapshot = await query.get();
+    late QuerySnapshot<Map<String, dynamic>> snapshot;
+    try {
+      snapshot = await query.get();
+    } catch (e) {
+      // CATCHES [cloud_firestore/invalid-argument] that occurs for some reason
+      print('Error fetching active events: $e');
+      return PaginatedResult(results: []);
+    }
 
     if (snapshot.docs.isEmpty) {
       return PaginatedResult(results: []);
