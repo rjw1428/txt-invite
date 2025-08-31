@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_linkify/flutter_linkify.dart';
 import 'package:go_router/go_router.dart';
 import 'package:txt_invite/src/models/event.dart';
 import 'package:txt_invite/src/models/guest.dart';
@@ -138,22 +137,46 @@ class _RsvpScreenState extends State<RsvpScreen> {
                         ),
                       ),
                       SelectableText('Description: ${event.description}'),
-                      if (event.location != null)
-                        SelectableLinkify(
-                          text: 'Location: ${event.location}',
-                          onOpen: (link) async {
-                            if (await canLaunchUrl(Uri.parse(link.url))) {
-                              await launchUrl(Uri.parse(link.url));
+                      if (event.location != null) ...[
+                        const SizedBox(height: 8),
+                        Text('Location:', style: const TextStyle(
+                          fontSize: 18,
+                          ),
+                        ),
+                        GestureDetector(
+                          onTap: () async {
+                            if (event.location!.startsWith('http')) {
+                              final uri = Uri.parse(event.location!);
+                              if (await canLaunchUrl(uri)) {
+                                await launchUrl(uri);
+                              }
+                              else {
+                                print('Could not launch $uri');
+                              }
+                            } else if (RegExp(r"^\d+",).hasMatch(event.location!)) {
+                              final query = Uri.encodeComponent(event.location!,);
+                              final uri = Uri.parse('https://www.google.com/maps/search/?api=1&query=$query');
+                              if (await canLaunchUrl(uri)) {
+                                await launchUrl(uri);
+                              }
+                              else {
+                                print('Could not launch $uri');
+                              }
                             } else {
-                              print('Could not launch ${link.url}');
+                              print('not a URL or a valid location');
                             }
                           },
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
+                          child: Text(
+                            '${event.location}',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.blue,
+                              decoration: TextDecoration.underline,
+                            ),
                           ),
-                          linkStyle: const TextStyle(color: Colors.blue),
                         ),
+                      ],
                       Text(
                         'Date: ${dateTimeFormat.format(event.startTime)} - ${dateTimeFormat.format(event.endTime)}',
                       ),

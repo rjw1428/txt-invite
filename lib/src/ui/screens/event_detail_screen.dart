@@ -14,6 +14,8 @@ import 'package:flutter_linkify/flutter_linkify.dart';
 import 'package:add_2_calendar/add_2_calendar.dart' as add2calendar;
 import 'package:txt_invite/src/services/api.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:enough_icalendar/enough_icalendar.dart';
+import 'dart:html' as html;
 
 class EventDetailScreen extends StatefulWidget {
   final String eventId;
@@ -105,8 +107,13 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       String author = 'Unknown User';
       if (Api().auth.currentUser != null) {
         print(Api().auth.currentUser!.id);
-        final profile = await Api().auth.getUserProfile(Api().auth.currentUser!.id);
-        author = profile != null ? '${profile.firstName} ${profile.lastName}' : 'Event Host';
+        final profile = await Api().auth.getUserProfile(
+          Api().auth.currentUser!.id,
+        );
+        author =
+            profile != null
+                ? '${profile.firstName} ${profile.lastName}'
+                : 'Event Host';
       } else {
         if (widget.guestId != null) {
           final guestList = await _guestListFuture;
@@ -170,6 +177,28 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     );
   }
 
+  void _createIcsFile(Event event) {
+    final invite = VCalendar.createEvent(
+      summary: event.title,
+      description: event.description,
+      location: event.location,
+      start: event.startTime,
+      end: event.endTime,
+      organizer: OrganizerProperty('"${event.createdByName}":'),
+    );
+    print(invite.toString());
+    _downloadIcsFile(invite.toString(), '${event.title}.ics');
+  }
+
+  void _downloadIcsFile(String content, String fileName) {
+    final blob = html.Blob([content]);
+    final url = html.Url.createObjectUrlFromBlob(blob);
+    html.AnchorElement(href: url)
+      ..setAttribute('download', fileName)
+      ..click();
+    html.Url.revokeObjectUrl(url);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -218,8 +247,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                         children: [
                           Image.network(
                             event.invitationImageThumbnailUrl,
-                            width: 800,
-                            height: 600,
+                            width: event.invitationWidth,
+                            height: event.invitationHeight,
                             fit: BoxFit.cover,
                           ),
                           Padding(
@@ -234,28 +263,12 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
-                                if (event.location != null)
-                                  SelectableLinkify(
-                                    text: 'Location: ${event.location}',
-                                    onOpen: (link) async {
-                                      if (await canLaunchUrl(
-                                          Uri.parse(link.url))) {
-                                        await launchUrl(Uri.parse(link.url));
-                                      } else {
-                                        print('Could not launch ${link.url}');
-                                      }
-                                    },
-                                    style: const TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.bold),
-                                    linkStyle:
-                                        const TextStyle(color: Colors.blue),
-                                  ),
                                 const SizedBox(height: 8),
                                 SelectableLinkify(
                                   onOpen: (link) async {
                                     if (await canLaunchUrl(
-                                        Uri.parse(link.url))) {
+                                      Uri.parse(link.url),
+                                    )) {
                                       await launchUrl(Uri.parse(link.url));
                                     } else {
                                       print('Could not launch ${link.url}');
@@ -263,9 +276,50 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                   },
                                   text: event.description,
                                   style: const TextStyle(fontSize: 16),
-                                  linkStyle:
-                                      const TextStyle(color: Colors.blue),
+                                  linkStyle: const TextStyle(
+                                    color: Colors.blue,
+                                  ),
                                 ),
+                                if (event.location != null) ...[
+                                  const SizedBox(height: 8),
+                                  Text('Location:', style: const TextStyle(
+                                    fontSize: 18,
+                                    ),
+                                  ),
+                                  GestureDetector(
+                                    onTap: () async {
+                                      if (event.location!.startsWith('http')) {
+                                        final uri = Uri.parse(event.location!);
+                                        if (await canLaunchUrl(uri)) {
+                                          await launchUrl(uri);
+                                        }
+                                        else {
+                                          print('Could not launch $uri');
+                                        }
+                                      } else if (RegExp(r"^\d+",).hasMatch(event.location!)) {
+                                        final query = Uri.encodeComponent(event.location!,);
+                                        final uri = Uri.parse('https://www.google.com/maps/search/?api=1&query=$query');
+                                        if (await canLaunchUrl(uri)) {
+                                          await launchUrl(uri);
+                                        }
+                                        else {
+                                          print('Could not launch $uri');
+                                        }
+                                      } else {
+                                        print('not a URL or a valid location');
+                                      }
+                                    },
+                                    child: Text(
+                                      '${event.location}',
+                                      style: const TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.blue,
+                                        decoration: TextDecoration.underline,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                                 const SizedBox(height: 16),
                                 SelectableText(
                                   'Starts: ${dateTimeFormat.format(event.startTime.toLocal())}',
@@ -276,10 +330,20 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                   style: const TextStyle(fontSize: 14),
                                 ),
                                 const SizedBox(height: 16),
+                                if (kIsWeb &&
+                                    event.endTime.toLocal().isAfter(
+                                      DateTime.now(),
+                                    ))
+                                  ElevatedButton(
+                                    onPressed: () {
+                                      _createIcsFile(event);
+                                    },
+                                    child: const Text('Add to Calendar'),
+                                  ),
                                 if (!kIsWeb &&
-                                    event.endTime
-                                        .toLocal()
-                                        .isAfter(DateTime.now()))
+                                    event.endTime.toLocal().isAfter(
+                                      DateTime.now(),
+                                    ))
                                   ElevatedButton(
                                     onPressed: () {
                                       final calEvent = add2calendar.Event(
@@ -317,8 +381,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                   ),
                                   if (Api().auth.currentUser != null)
                                     Padding(
-                                      padding:
-                                          const EdgeInsets.only(left: 8.0),
+                                      padding: const EdgeInsets.only(left: 8.0),
                                       child: ElevatedButton(
                                         onPressed: () async {
                                           final uri = Uri.parse(
@@ -355,8 +418,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                   FutureBuilder<List<Guest>>(
                                     future: _guestListFuture,
                                     builder: (context, guestListSnapshot) {
-                                      if (guestListSnapshot
-                                              .connectionState ==
+                                      if (guestListSnapshot.connectionState ==
                                           ConnectionState.waiting) {
                                         return const Center(
                                           child: CircularProgressIndicator(),
@@ -369,75 +431,80 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                         );
                                       } else if (!guestListSnapshot.hasData ||
                                           guestListSnapshot.data!.isEmpty) {
-                                        return const Text(
-                                            'No guests invited.');
+                                        return const Text('No guests invited.');
                                       } else {
                                         final guestList =
                                             guestListSnapshot.data!;
                                         return event.settings.rsvpRequired
                                             ? Column(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
-                                                children: guestList.map((guest) {
-                                                  if (guest.id ==
-                                                      widget.guestId) {
-                                                    return Row(
-                                                      children: [
-                                                        Text(
-                                                          '- ${guest.firstName} ${guest.lastName}',
-                                                        ),
-                                                        const SizedBox(
-                                                            width: 8),
-                                                        DropdownButton<
-                                                            RsvpStatus>(
-                                                          value: guest
-                                                              .rsvp!.status,
-                                                          onChanged:
-                                                              (newStatus) {
-                                                            if (newStatus !=
-                                                                null) {
-                                                              _showRsvpConfirmationDialog(
-                                                                newStatus,
-                                                              );
-                                                            }
-                                                          },
-                                                          items: RsvpStatus
-                                                              .values
-                                                              .map(
-                                                                (
-                                                                  status,
-                                                                ) =>
-                                                                    DropdownMenuItem(
-                                                                  value:
-                                                                      status,
-                                                                  child: Text(
-                                                                    _getRsvpStatusString(
-                                                                      status,
-                                                                    ),
-                                                                  ),
-                                                                ),
-                                                              )
-                                                              .toList(),
-                                                        ),
-                                                      ],
-                                                    );
-                                                  } else {
-                                                    return Text(
-                                                      '- ${guest.firstName} ${guest.lastName} (${_getRsvpStatusString(guest.rsvp!.status)})',
-                                                    );
-                                                  }
-                                                }).toList(),
-                                              )
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children:
+                                                  guestList.map((guest) {
+                                                    if (guest.id ==
+                                                        widget.guestId) {
+                                                      return Row(
+                                                        children: [
+                                                          Text(
+                                                            '- ${guest.firstName} ${guest.lastName}',
+                                                          ),
+                                                          const SizedBox(
+                                                            width: 8,
+                                                          ),
+                                                          DropdownButton<
+                                                            RsvpStatus
+                                                          >(
+                                                            value:
+                                                                guest
+                                                                    .rsvp!
+                                                                    .status,
+                                                            onChanged: (
+                                                              newStatus,
+                                                            ) {
+                                                              if (newStatus !=
+                                                                  null) {
+                                                                _showRsvpConfirmationDialog(
+                                                                  newStatus,
+                                                                );
+                                                              }
+                                                            },
+                                                            items:
+                                                                RsvpStatus
+                                                                    .values
+                                                                    .map(
+                                                                      (
+                                                                        status,
+                                                                      ) => DropdownMenuItem(
+                                                                        value:
+                                                                            status,
+                                                                        child: Text(
+                                                                          _getRsvpStatusString(
+                                                                            status,
+                                                                          ),
+                                                                        ),
+                                                                      ),
+                                                                    )
+                                                                    .toList(),
+                                                          ),
+                                                        ],
+                                                      );
+                                                    } else {
+                                                      return Text(
+                                                        '- ${guest.firstName} ${guest.lastName} (${_getRsvpStatusString(guest.rsvp!.status)})',
+                                                      );
+                                                    }
+                                                  }).toList(),
+                                            )
                                             : Column(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
-                                                children:
-                                                    guestList.map((guest) {
-                                                  return Text(
-                                                    '- ${guest.firstName} ${guest.lastName}',
-                                                  );
-                                                }).toList(),
-                                              );
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children:
+                                                  guestList.map((guest) {
+                                                    return Text(
+                                                      '- ${guest.firstName} ${guest.lastName}',
+                                                    );
+                                                  }).toList(),
+                                            );
                                       }
                                     },
                                   ),
@@ -453,8 +520,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                   ),
                                   StreamBuilder<List<Comment>>(
                                     stream: Api().comments.getComments(
-                                          widget.eventId,
-                                        ),
+                                      widget.eventId,
+                                    ),
                                     builder: (context, commentSnapshot) {
                                       if (commentSnapshot.connectionState ==
                                           ConnectionState.waiting) {
@@ -471,32 +538,30 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                           commentSnapshot.data!.isEmpty) {
                                         return const Text('No comments yet.');
                                       } else {
-                                        final comments =
-                                            commentSnapshot.data!;
+                                        final comments = commentSnapshot.data!;
                                         return ListView.builder(
                                           shrinkWrap: true,
                                           itemCount: comments.length,
                                           itemBuilder: (context, index) {
                                             final comment = comments[index];
                                             return Container(
-                                              padding:
-                                                  const EdgeInsets.all(8.0),
+                                              padding: const EdgeInsets.all(
+                                                8.0,
+                                              ),
                                               child: Column(
                                                 crossAxisAlignment:
                                                     CrossAxisAlignment.start,
                                                 children: [
                                                   Row(
                                                     mainAxisAlignment:
-                                                        MainAxisAlignment
-                                                            .start,
+                                                        MainAxisAlignment.start,
                                                     children: [
                                                       Text(
                                                         "${comment.author} - ",
-                                                        style:
-                                                            const TextStyle(
+                                                        style: const TextStyle(
                                                           fontSize: 12,
-                                                          fontStyle: FontStyle
-                                                              .italic,
+                                                          fontStyle:
+                                                              FontStyle.italic,
                                                         ),
                                                       ),
                                                       Text(
@@ -504,12 +569,11 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                                           comment.createdAt
                                                               .toDate(),
                                                         ),
-                                                        style:
-                                                            const TextStyle(
+                                                        style: const TextStyle(
                                                           fontSize: 12,
                                                           color: Colors.grey,
-                                                          fontStyle: FontStyle
-                                                              .italic,
+                                                          fontStyle:
+                                                              FontStyle.italic,
                                                         ),
                                                       ),
                                                     ],

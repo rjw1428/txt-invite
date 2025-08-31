@@ -223,6 +223,8 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
           location: _isLocationOptional ? null : _locationController.text,
           startTime: _startTime!,
           endTime: _endTime!,
+          invitationWidth: _selectedTemplate?.width,
+          invitationHeight: _selectedTemplate?.height,
           invitationBackground: imgUrl,
           invitationImageThumbnailUrl: invitationThumbnailImageUrl,
           createdBy: user.id,

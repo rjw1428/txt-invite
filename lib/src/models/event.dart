@@ -24,6 +24,8 @@ class Event {
   final List<Guest> guestList;
   final String? qrCodeImageUrl;
   final String? location;
+  final double? invitationHeight;
+  final double? invitationWidth;
 
   Event({
     required this.id,
@@ -44,6 +46,8 @@ class Event {
     this.guestList = const [],
     this.qrCodeImageUrl,
     this.location,
+    this.invitationHeight,
+    this.invitationWidth,
   });
 
   Map<RsvpStatus, int> get rsvpCounts {
@@ -75,6 +79,8 @@ class Event {
     List<Guest>? guestList,
     String? qrCodeImageUrl,
     String? location,
+    double? invitationHeight,
+    double? invitationWidth,
   }) {
     return Event(
       id: id ?? this.id,
@@ -95,6 +101,8 @@ class Event {
       guestList: guestList ?? this.guestList,
       qrCodeImageUrl: qrCodeImageUrl ?? this.qrCodeImageUrl,
       location: location ?? this.location,
+      invitationHeight: invitationHeight ?? this.invitationHeight,
+      invitationWidth: invitationWidth ?? this.invitationWidth,
     );
   }
 
@@ -118,6 +126,8 @@ class Event {
       guestList: (map['guestList'] as List<dynamic>?)?.map((e) => Guest.fromMap(e)).toList() ?? [],
       qrCodeImageUrl: map['qrCodeImageUrl'],
       location: map['location'],
+      invitationHeight: (map['invitationHeight'] as num?)?.toDouble() ?? 400.0,
+      invitationWidth: (map['invitationWidth'] as num?)?.toDouble() ?? 600.0,
     );
   }
 
@@ -131,6 +141,8 @@ class Event {
       'invitationImageThumbnailUrl': invitationImageThumbnailUrl,
       'qrCodeImageUrl': qrCodeImageUrl,
       'location': location,
+      'invitationHeight': invitationHeight,
+      'invitationWidth': invitationWidth,
       'createdBy': createdBy,
       'createdByName': createdByName,
       'attendingCount': attendingCount,
