@@ -74,9 +74,13 @@ class FirebaseGuestListService implements GuestListService {
   Future<void> addGuest(String guestListId, Guest guest) async {
     final docRef = _firestore.collection('guest_lists').doc(guestListId);
     final newGuest = guest.copyWith(id: const Uuid().v4());
-    await docRef.update({
-      'guests': FieldValue.arrayUnion([newGuest.toJson()])
-    });
+    try {
+      await docRef.update({
+        'guests': FieldValue.arrayUnion([newGuest.toJson()])
+      });
+    } catch (e) {
+      print(e);
+    }
   }
 
   @override
