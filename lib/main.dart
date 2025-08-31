@@ -113,7 +113,7 @@ final _router = GoRouter(
         return '/login';
       }
 
-      if (atRoot) {
+      if (atRoot || atDashboard) {
         return '/dashboard';
       }
     }

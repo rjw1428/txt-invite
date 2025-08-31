@@ -2,7 +2,6 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:screenshot/screenshot.dart';
 import 'package:txt_invite/src/models/event.dart';
@@ -33,7 +32,9 @@ enum CreateEventSteps {
 }
 
 class CreateEventScreen extends StatefulWidget {
-  const CreateEventScreen({super.key,});
+  const CreateEventScreen({super.key, required this.onComplete});
+
+  final VoidCallback onComplete;
 
   @override
   State<CreateEventScreen> createState() => _CreateEventScreenState();
@@ -443,7 +444,8 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                     else if (_currentPage == CreateEventSteps.smsStatus)
                       ElevatedButton(
                         onPressed: () {
-                          GoRouter.of(context).go('/dashboard');
+                          widget.onComplete();
+                          Navigator.of(context).pop();
                         },
                         child: const Text('Done'),
                       ),

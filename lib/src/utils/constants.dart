@@ -1,6 +1,6 @@
 import 'package:intl/intl.dart';
 
-const APP_TITLE = 'Sendr';
+const APP_TITLE = 'You\'ve Been Invited';
 const HOST = 'https://txt-invitation.web.app';
 const ANONYMOUS_GUEST_NAME = 'zz_anonymous_qr_guest';
 const FONTS = ['roboto', 'pacifico', 'delius', 'borel', 'imperial script', 'lavishly yours', 'ballet'];

@@ -82,7 +82,7 @@ class FirebaseEventService implements EventService {
 
     final docs = snapshot.docs.map((doc) {
       return Event.fromMap({'id': doc.id, ...doc.data()});
-    }).where((event) => event.startTime.isBefore(filterTime) || event.status == EventStatus.cancelled).toList();
+    }).where((event) => event.endTime.isBefore(filterTime) || event.status == EventStatus.cancelled).toList();
 
     return PaginatedResult(results: docs, lastDocument: snapshot.docs.last);
   }

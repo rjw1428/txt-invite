@@ -11,6 +11,7 @@ import 'package:go_router/go_router.dart';
 import 'package:txt_invite/src/utils/constants.dart';
 import 'package:txt_invite/src/utils/functions.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:txt_invite/src/ui/widgets/create_event_steps/event_details_step.dart';
 import 'package:txt_invite/src/ui/widgets/create_event_steps/event_settings_step.dart';
 
 class EventCard extends StatefulWidget {
@@ -146,7 +147,75 @@ class _EventCardState extends State<EventCard> {
             },
           );
         } else if (value == 'edit_event') {
-          // Shows the Event flow, then the invitation, then confirmation
+          showDialog(
+            context: context,
+            builder: (context) {
+              final formKey = GlobalKey<FormState>();
+              final titleController = TextEditingController(text: event.title);
+              final descriptionController = TextEditingController(text: event.description);
+              final locationController = TextEditingController(text: event.location);
+              DateTime? startTime = event.startTime;
+              DateTime? endTime = event.endTime;
+              var isLocationOptional = event.location == null || event.location!.isEmpty;
+
+              return StatefulBuilder(
+                builder: (context, setState) {
+                  return AlertDialog(
+                    title: const Text('Edit Event'),
+                    content: EventDetailsStep(
+                      formKey: formKey,
+                      titleController: titleController,
+                      descriptionController: descriptionController,
+                      startTime: startTime,
+                      endTime: endTime,
+                      onStartTimeChanged: (dateTime) {
+                        setState(() {
+                          startTime = dateTime;
+                        });
+                      },
+                      onEndTimeChanged: (dateTime) {
+                        setState(() {
+                          endTime = dateTime;
+                        });
+                      },
+                      locationController: locationController,
+                      isLocationOptional: isLocationOptional,
+                      onLocationOptionalChanged: (isOptional) {
+                        setState(() {
+                          isLocationOptional = isOptional;
+                        });
+                      },
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () {
+                          Navigator.of(context).pop();
+                        },
+                        child: const Text('Cancel'),
+                      ),
+                      TextButton(
+                        onPressed: () async {
+                          if (formKey.currentState!.validate()) {
+                            final updatedEvent = event.copyWith(
+                              title: titleController.text,
+                              description: descriptionController.text,
+                              startTime: startTime,
+                              endTime: endTime,
+                              location: locationController.text,
+                            );
+                            await Api().events.updateEvent(updatedEvent);
+                            widget.onUpdate();
+                            Navigator.of(context).pop();
+                          }
+                        },
+                        child: const Text('Save'),
+                      ),
+                    ],
+                  );
+                },
+              );
+            },
+          );
         } else if (value == 'cancel_event') {
           showDialog(
             context: context,
@@ -201,6 +270,10 @@ class _EventCardState extends State<EventCard> {
                 value: 'add_guest',
                 child: Text('Add Guest'),
               ),
+            const PopupMenuItem<String>(
+              value: 'edit_event',
+              child: Text('Edit Event'),
+            ),
             const PopupMenuItem<String>(
               value: 'edit_event_settings',
               child: Text('Edit Event Settings'),

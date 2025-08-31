@@ -21,7 +21,7 @@ Future<String> generateQrCode(Event event) async {
   final addedGuest = await Api().events.addGuest(event.id, anonymousGuest);
 
   final qrPainter = QrPainter(
-    data: 'https://txt-invitation.web.app/events/${event.id}?guestId=${addedGuest.id}',
+    data: '$HOST/events/${event.id}?guestId=${addedGuest.id}',
     version: QrVersions.auto,
     gapless: false,
   );

@@ -69,6 +69,14 @@ class _EventSettingsStepState extends State<EventSettingsStep> {
                       ),
                 ),
                 SwitchListTile(
+                  title: const Text('Show Countdown Timer'),
+                  value: widget.settings.showCountdownTimer,
+                  onChanged:
+                      (value) => widget.onSettingsChanged(
+                        widget.settings.copyWith(showCountdownTimer: value),
+                      ),
+                ),
+                 SwitchListTile(
                   title: const Text('Generate QR Code'),
                   value: widget.settings.qrCodeEnabled,
                   onChanged:

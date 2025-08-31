@@ -1,10 +1,10 @@
-
 class EventSettings {
   final bool allowComments;
   final bool guestListVisible;
   final bool rsvpRequired;
   final bool qrCodeEnabled;
   final bool disableBannerAds;
+  final bool showCountdownTimer;
 
   EventSettings({
     this.allowComments = true,
@@ -12,6 +12,7 @@ class EventSettings {
     this.rsvpRequired = true,
     this.qrCodeEnabled = false,
     this.disableBannerAds = false,
+    this.showCountdownTimer = true,
   });
 
   EventSettings copyWith({
@@ -20,6 +21,7 @@ class EventSettings {
     bool? rsvpRequired,
     bool? qrCodeEnabled,
     bool? disableBannerAds,
+    bool? showCountdownTimer,
   }) {
     return EventSettings(
       allowComments: allowComments ?? this.allowComments,
@@ -27,6 +29,7 @@ class EventSettings {
       rsvpRequired: rsvpRequired ?? this.rsvpRequired,
       qrCodeEnabled: qrCodeEnabled ?? this.qrCodeEnabled,
       disableBannerAds: disableBannerAds ?? this.disableBannerAds,
+      showCountdownTimer: showCountdownTimer ?? this.showCountdownTimer,
     );
   }
 
@@ -37,6 +40,7 @@ class EventSettings {
       rsvpRequired: map['rsvpRequired'] ?? true,
       qrCodeEnabled: map['qrCodeEnabled'] ?? false,
       disableBannerAds: map['disableBannerAds'] ?? false,
+      showCountdownTimer: map['showCountdownTimer'] ?? false,
     );
   }
 
@@ -47,6 +51,7 @@ class EventSettings {
       'rsvpRequired': rsvpRequired,
       'qrCodeEnabled': qrCodeEnabled,
       'disableBannerAds': disableBannerAds,
+      'showCountdownTimer': showCountdownTimer,
     };
   }
 }

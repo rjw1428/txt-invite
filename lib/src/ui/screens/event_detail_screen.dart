@@ -7,6 +7,7 @@ import 'package:txt_invite/src/models/event.dart';
 import 'package:txt_invite/src/models/guest.dart';
 import 'package:txt_invite/src/models/rsvp.dart';
 import 'package:txt_invite/src/ui/widgets/promo_footer.dart';
+import 'package:txt_invite/src/ui/widgets/countdown_timer.dart';
 import 'package:txt_invite/src/utils/constants.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_linkify/flutter_linkify.dart';
@@ -294,6 +295,10 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                     },
                                     child: const Text('Add to Calendar'),
                                   ),
+                                if (event.settings.showCountdownTimer) ...[
+                                  const SizedBox(height: 16),
+                                  CountdownTimer(targetDate: event.startTime),
+                                ],
                                 const SizedBox(height: 16),
                                 if (event.qrCodeImageUrl != null &&
                                     event.settings.qrCodeEnabled) ...[
