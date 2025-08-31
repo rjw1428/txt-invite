@@ -16,6 +16,7 @@ import 'package:txt_invite/src/services/api.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:enough_icalendar/enough_icalendar.dart';
 import 'dart:html' as html;
+import 'package:txt_invite/src/ui/widgets/loading_indicator.dart';
 
 class EventDetailScreen extends StatefulWidget {
   final String eventId;
@@ -209,17 +210,17 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     (GoRouterState.of(context).extra as Map)['fromHome'] ==
                         true)
                 ? BackButton(
-                  onPressed: () {
-                    GoRouter.of(context).go('/dashboard');
-                  },
-                )
+                    onPressed: () {
+                      GoRouter.of(context).go('/dashboard');
+                    },
+                  )
                 : null,
       ),
       body: FutureBuilder<Event>(
         future: _eventFuture,
         builder: (context, eventSnapshot) {
           if (eventSnapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            return const LoadingIndicator(text: "Hang on while we get your invitation");
           } else if (eventSnapshot.hasError) {
             return Center(child: Text('Error: ${eventSnapshot.error}'));
           } else if (!eventSnapshot.hasData) {
@@ -282,7 +283,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                 ),
                                 if (event.location != null) ...[
                                   const SizedBox(height: 8),
-                                  Text('Location:', style: const TextStyle(
+                                  const Text('Location:', style: TextStyle(
                                     fontSize: 18,
                                     ),
                                   ),
@@ -400,7 +401,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                 ],
                                 Text(
                                   'Created By:',
-                                  style: TextStyle(
+                                  style: const TextStyle(
                                     fontSize: 18,
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -437,74 +438,65 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                             guestListSnapshot.data!;
                                         return event.settings.rsvpRequired
                                             ? Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children:
-                                                  guestList.map((guest) {
-                                                    if (guest.id ==
-                                                        widget.guestId) {
-                                                      return Row(
-                                                        children: [
-                                                          Text(
-                                                            '- ${guest.firstName} ${guest.lastName}',
-                                                          ),
-                                                          const SizedBox(
-                                                            width: 8,
-                                                          ),
-                                                          DropdownButton<
-                                                            RsvpStatus
-                                                          >(
-                                                            value:
-                                                                guest
-                                                                    .rsvp!
-                                                                    .status,
-                                                            onChanged: (
-                                                              newStatus,
-                                                            ) {
-                                                              if (newStatus !=
-                                                                  null) {
-                                                                _showRsvpConfirmationDialog(
-                                                                  newStatus,
-                                                                );
-                                                              }
-                                                            },
-                                                            items:
-                                                                RsvpStatus
-                                                                    .values
-                                                                    .map(
-                                                                      (
-                                                                        status,
-                                                                      ) => DropdownMenuItem(
-                                                                        value:
-                                                                            status,
-                                                                        child: Text(
-                                                                          _getRsvpStatusString(
-                                                                            status,
-                                                                          ),
-                                                                        ),
-                                                                      ),
-                                                                    )
-                                                                    .toList(),
-                                                          ),
-                                                        ],
-                                                      );
-                                                    } else {
-                                                      return Text(
-                                                        '- ${guest.firstName} ${guest.lastName} (${_getRsvpStatusString(guest.rsvp!.status)})',
-                                                      );
-                                                    }
-                                                  }).toList(),
-                                            )
-                                            : Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children:
-                                                  guestList.map((guest) {
-                                                    return Text(
-                                                      '- ${guest.firstName} ${guest.lastName}',
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: guestList.map((guest) {
+                                                  if (guest.id ==
+                                                      widget.guestId) {
+                                                    return Row(
+                                                      children: [
+                                                        Text(
+                                                          '- ${guest.firstName} ${guest.lastName}',
+                                                        ),
+                                                        const SizedBox(
+                                                          width: 8,
+                                                        ),
+                                                        DropdownButton<
+                                                            RsvpStatus>(
+                                                          value:
+                                                              guest.rsvp!.status,
+                                                          onChanged: (
+                                                            newStatus,
+                                                          ) {
+                                                            if (newStatus !=
+                                                                null) {
+                                                              _showRsvpConfirmationDialog(
+                                                                newStatus,
+                                                              );
+                                                            }
+                                                          },
+                                                          items: RsvpStatus.values
+                                                              .map(
+                                                                (status) =>
+                                                                    DropdownMenuItem(
+                                                                  value: status,
+                                                                  child: Text(
+                                                                    _getRsvpStatusString(
+                                                                      status,
+                                                                    ),
+                                                                  ),
+                                                                ),
+                                                              )
+                                                              .toList(),
+                                                        ),
+                                                      ],
                                                     );
-                                                  }).toList(),
-                                            );
+                                                  } else {
+                                                    return Text(
+                                                      '- ${guest.firstName} ${guest.lastName} (${_getRsvpStatusString(guest.rsvp!.status)})',
+                                                    );
+                                                  }
+                                                }).toList(),
+                                              )
+                                            : Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: guestList.map((guest) {
+                                                  return Text(
+                                                    '- ${guest.firstName} ${guest.lastName}',
+                                                  );
+                                                }).toList(),
+                                              );
                                       }
                                     },
                                   ),

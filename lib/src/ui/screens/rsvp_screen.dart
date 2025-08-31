@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:txt_invite/src/models/event.dart';
@@ -6,6 +7,7 @@ import 'package:txt_invite/src/models/rsvp.dart';
 import 'package:txt_invite/src/services/api.dart';
 import 'package:txt_invite/src/utils/constants.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:txt_invite/src/ui/widgets/loading_indicator.dart';
 
 import 'package:txt_invite/src/ui/widgets/promo_footer.dart';
 
@@ -47,7 +49,7 @@ class _RsvpScreenState extends State<RsvpScreen> {
 
       Rsvp rsvp =
           await Api().events.getRsvp(event.id, widget.guestId) ??
-          Rsvp(id: widget.guestId, status: RsvpStatus.pending);
+              Rsvp(id: widget.guestId, status: RsvpStatus.pending);
 
       if (rsvp.status != RsvpStatus.pending || !event.settings.rsvpRequired) {
         GoRouter.of(
@@ -78,15 +80,15 @@ class _RsvpScreenState extends State<RsvpScreen> {
   Widget build(BuildContext context) {
     if (_isLoading) {
       return Scaffold(
-        appBar: AppBar(title: Text('RSVP')),
-        body: Center(child: CircularProgressIndicator()),
+        appBar: AppBar(title: const Text('RSVP')),
+        body: const LoadingIndicator(text: "Hang on while we get your invitation"),
       );
     }
 
     if (_event == null) {
       return Scaffold(
-        appBar: AppBar(title: Text('RSVP')),
-        body: Center(
+        appBar: AppBar(title: const Text('RSVP')),
+        body: const Center(
           child: Text(
             'Error loading details: The event was not found. It may have been canceled. Check with the host',
           ),
@@ -96,8 +98,8 @@ class _RsvpScreenState extends State<RsvpScreen> {
 
     if (_guest == null) {
       return Scaffold(
-        appBar: AppBar(title: Text('RSVP')),
-        body: Center(
+        appBar: AppBar(title: const Text('RSVP')),
+        body: const Center(
           child: Text(
             'Error loading details: Your invitation was not found. Check wit hthe host',
           ),
@@ -139,7 +141,7 @@ class _RsvpScreenState extends State<RsvpScreen> {
                       SelectableText('Description: ${event.description}'),
                       if (event.location != null) ...[
                         const SizedBox(height: 8),
-                        Text('Location:', style: const TextStyle(
+                        const Text('Location:', style: TextStyle(
                           fontSize: 18,
                           ),
                         ),
