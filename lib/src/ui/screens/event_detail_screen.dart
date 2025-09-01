@@ -7,6 +7,7 @@ import 'package:txt_invite/src/models/event.dart';
 import 'package:txt_invite/src/models/guest.dart';
 import 'package:txt_invite/src/models/rsvp.dart';
 import 'package:txt_invite/src/services/downloader/downloader_service.dart';
+import 'package:txt_invite/src/ui/widgets/banner_ad/banner_ad.dart';
 import 'package:txt_invite/src/ui/widgets/promo_footer.dart';
 import 'package:txt_invite/src/ui/widgets/countdown_timer.dart';
 import 'package:txt_invite/src/utils/constants.dart';
@@ -14,7 +15,6 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_linkify/flutter_linkify.dart';
 import 'package:add_2_calendar/add_2_calendar.dart' as add2calendar;
 import 'package:txt_invite/src/services/api.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:enough_icalendar/enough_icalendar.dart';
 import 'package:txt_invite/src/ui/widgets/loading_indicator.dart';
 
@@ -32,7 +32,6 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   late Future<Event> _eventFuture;
   late Future<List<Guest>> _guestListFuture;
   final _commentController = TextEditingController();
-  late BannerAd? _ad;
 
   // final size = await AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(
   //   MediaQuery.sizeOf(context).width.truncate(),
@@ -42,29 +41,10 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   void initState() {
     super.initState();
     _eventFuture = _fetchEvent();
-    if (!kIsWeb) {
-      _ad = BannerAd(
-        adUnitId: BANNER_AD_UNIT_ID,
-        size: AdSize.banner,
-        request: const AdRequest(),
-        listener: BannerAdListener(
-          onAdLoaded: (Ad ad) {
-            print('Ad loaded.');
-          },
-          onAdFailedToLoad: (Ad ad, LoadAdError error) {
-            print('Ad failed to load: $error');
-            ad.dispose();
-          },
-        ),
-      )..load();
-    } else {
-      _ad = null;
-    }
   }
 
   @override
   void dispose() {
-    _ad?.dispose();
     super.dispose();
   }
 
@@ -221,16 +201,11 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
             final event = eventSnapshot.data!;
             return Column(
               children: [
-                if (_ad != null && !event.settings.disableBannerAds)
-                  Align(
-                    alignment: Alignment.bottomCenter,
-                    child: SafeArea(
-                      child: SizedBox(
-                        width: _ad!.size.width.toDouble(),
-                        height: _ad!.size.height.toDouble(),
-                        child: AdWidget(ad: _ad!),
-                      ),
-                    ),
+                if (!event.settings.disableBannerAds)
+                  AdBannerWidget(
+                    adUnitId: kIsWeb ? BANNER_AD_UNIT_ID_WEB : BANNER_AD_UNIT_ID,
+                    onAdLoaded: () => print('Event Screen: Ad loaded!'),
+                    onAdFailedToLoad: () => print('Event Screen: Ad failed to load'),
                   ),
                 Expanded(
                   child: SingleChildScrollView(
