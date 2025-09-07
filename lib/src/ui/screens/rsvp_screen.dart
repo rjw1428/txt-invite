@@ -124,11 +124,13 @@ class _RsvpScreenState extends State<RsvpScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Center(
-                        child: Image.network(
-                          event.invitationImageThumbnailUrl,
-                          width: 400,
-                          height: 300,
-                          fit: BoxFit.cover,
+                        child: InteractiveViewer(
+                          child: Image.network(
+                            event.invitationImageThumbnailUrl,
+                            width: 400,
+                            height: 300,
+                            fit: BoxFit.cover,
+                          ),
                         ),
                       ),
                       SelectableText(
@@ -145,39 +147,78 @@ class _RsvpScreenState extends State<RsvpScreen> {
                           fontSize: 18,
                           ),
                         ),
-                        GestureDetector(
-                          onTap: () async {
-                            if (event.location!.startsWith('http')) {
-                              final uri = Uri.parse(event.location!);
-                              if (await canLaunchUrl(uri)) {
-                                await launchUrl(uri);
+                        if (event.location!.address != null && event.location!.displayLabel != null) 
+                          GestureDetector(
+                            onTap: () async {
+                              if (event.location!.address!.startsWith('http')) {
+                                final uri = Uri.parse(event.location!.address!);
+                                if (await canLaunchUrl(uri)) {
+                                  await launchUrl(uri);
+                                }
+                                else {
+                                  print('Could not launch $uri');
+                                }
+                              } else {
+                                final query = Uri.encodeComponent(event.location!.address!,);
+                                final uri = Uri.parse('https://www.google.com/maps/search/?api=1&query=$query');
+                                if (await canLaunchUrl(uri)) {
+                                  await launchUrl(uri);
+                                }
+                                else {
+                                  print('Could not launch $uri');
+                                }
                               }
-                              else {
-                                print('Could not launch $uri');
-                              }
-                            } else if (RegExp(r"^\d+",).hasMatch(event.location!)) {
-                              final query = Uri.encodeComponent(event.location!,);
-                              final uri = Uri.parse('https://www.google.com/maps/search/?api=1&query=$query');
-                              if (await canLaunchUrl(uri)) {
-                                await launchUrl(uri);
-                              }
-                              else {
-                                print('Could not launch $uri');
-                              }
-                            } else {
-                              print('not a URL or a valid location');
-                            }
-                          },
-                          child: Text(
-                            '${event.location}',
+                            },
+                            child: Text(
+                              '${event.location!.displayLabel}',
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.blue,
+                                decoration: TextDecoration.underline,
+                              ),
+                            ),
+                          )
+                        else if (event.location!.displayLabel != null)
+                          SelectableText(
+                            '${event.location!.displayLabel}',
                             style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
-                              color: Colors.blue,
-                              decoration: TextDecoration.underline,
+                            ),
+                          )
+                        else if (event.location!.address != null)
+                          GestureDetector(
+                            onTap: () async {
+                              if (event.location!.address!.startsWith('http')) {
+                                final uri = Uri.parse(event.location!.address!);
+                                if (await canLaunchUrl(uri)) {
+                                  await launchUrl(uri);
+                                }
+                                else {
+                                  print('Could not launch $uri');
+                                }
+                              } else {
+                                final query = Uri.encodeComponent(event.location!.address!,);
+                                final uri = Uri.parse('https://www.google.com/maps/search/?api=1&query=$query');
+                                if (await canLaunchUrl(uri)) {
+                                  await launchUrl(uri);
+                                }
+                                else {
+                                  print('Could not launch $uri');
+                                }
+                              }
+                            },
+                            child: Text(
+                              '${event.location!.address}',
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.blue,
+                                decoration: TextDecoration.underline,
+                              ),
                             ),
                           ),
-                        ),
                       ],
                       Text(
                         'Date: ${dateTimeFormat.format(event.startTime)} - ${dateTimeFormat.format(event.endTime)}',

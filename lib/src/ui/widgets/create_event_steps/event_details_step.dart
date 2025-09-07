@@ -10,9 +10,8 @@ class EventDetailsStep extends StatefulWidget {
   final DateTime? endTime;
   final Function(DateTime?) onStartTimeChanged;
   final Function(DateTime?) onEndTimeChanged;
-  final TextEditingController locationController;
-  final bool isLocationOptional;
-  final Function(bool) onLocationOptionalChanged;
+  final TextEditingController locationAddressController;
+  final TextEditingController locationDisplayLabelController;
 
   const EventDetailsStep({
     super.key,
@@ -23,9 +22,8 @@ class EventDetailsStep extends StatefulWidget {
     required this.endTime,
     required this.onStartTimeChanged,
     required this.onEndTimeChanged,
-    required this.locationController,
-    required this.isLocationOptional,
-    required this.onLocationOptionalChanged,
+    required this.locationAddressController,
+    required this.locationDisplayLabelController,
   });
 
   @override
@@ -128,36 +126,17 @@ class EventDetailsStepState extends State<EventDetailsStep> {
                 return null;
               },
             ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    controller: widget.locationController,
-                    decoration: const InputDecoration(
-                      labelText: 'Location',
-                    ),
-                    onChanged: (value) {
-                      widget.onLocationOptionalChanged(value.isEmpty);
-                    },
-                  ),
-                ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text('N/A'),
-                    Checkbox(
-                      value: widget.isLocationOptional,
-                      onChanged: (value) {
-                        widget.onLocationOptionalChanged(value!);
-                        if (value) {
-                          widget.locationController.clear();
-                        }
-                      },
-                    ),
-                  ],
-                ),
-              ],
+            TextFormField(
+              controller: widget.locationAddressController,
+              decoration: const InputDecoration(
+                labelText: 'Location Address',
+              ),
+            ),
+            TextFormField(
+              controller: widget.locationDisplayLabelController,
+              decoration: const InputDecoration(
+                labelText: 'Location Display Label',
+              ),
             ),
             ListTile(
               title: Text(widget.startTime == null

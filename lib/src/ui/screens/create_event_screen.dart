@@ -9,6 +9,7 @@ import 'package:txt_invite/src/models/event_status.dart';
 import 'package:txt_invite/src/models/event_settings.dart';
 import 'package:txt_invite/src/models/guest.dart';
 import 'package:txt_invite/src/models/invitation.dart';
+import 'package:txt_invite/src/models/location.dart';
 import 'package:txt_invite/src/services/api.dart';
 import 'package:txt_invite/src/ui/widgets/create_event_steps/confirmation_step.dart';
 import 'package:txt_invite/src/ui/widgets/create_event_steps/event_details_step.dart';
@@ -52,8 +53,8 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
   final GlobalKey<EventDetailsStepState> _eventDetailsStepKey = GlobalKey<EventDetailsStepState>();
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
-  final TextEditingController _locationController = TextEditingController();
-  bool _isLocationOptional = true;
+  final TextEditingController _locationAddressController = TextEditingController();
+  final TextEditingController _locationDisplayLabelController = TextEditingController();
   DateTime? _startTime;
   DateTime? _endTime;
   Invitation? _selectedTemplate;
@@ -70,7 +71,8 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
     _pageController.dispose();
     _titleController.dispose();
     _descriptionController.dispose();
-    _locationController.dispose();
+    _locationAddressController.dispose();
+    _locationDisplayLabelController.dispose();
     super.dispose();
   }
 
@@ -220,7 +222,10 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
           id: '',
           title: _titleController.text,
           description: _descriptionController.text,
-          location: _isLocationOptional ? null : _locationController.text,
+          location: Location(
+            address: _locationAddressController.text,
+            displayLabel: _locationDisplayLabelController.text,
+          ),
           startTime: _startTime!,
           endTime: _endTime!,
           invitationWidth: _selectedTemplate?.width,
@@ -299,13 +304,8 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                       formKey: _formKeys[0],
                       titleController: _titleController,
                       descriptionController: _descriptionController,
-                      locationController: _locationController,
-                      isLocationOptional: _isLocationOptional,
-                      onLocationOptionalChanged: (value) {
-                        setState(() {
-                          _isLocationOptional = value;
-                        });
-                      },
+                      locationAddressController: _locationAddressController,
+                      locationDisplayLabelController: _locationDisplayLabelController,
                       startTime: _startTime,
                       endTime: _endTime,
                       onStartTimeChanged: (dateTime) {
@@ -340,7 +340,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                             x: 200,
                             y: 150,),
                           TextElement(
-                            content: _locationController.text,
+                            content: _locationDisplayLabelController.text,
                             fontFace: FONTS[1],
                             size: 32,
                             color: Colors.white,
@@ -390,7 +390,10 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                       formKey: _formKeys[5],
                       title: _titleController.text,
                       description: _descriptionController.text,
-                      location: _isLocationOptional ? null : _locationController.text,
+                      location: Location(
+                        address: _locationAddressController.text,
+                        displayLabel: _locationDisplayLabelController.text,
+                      ),
                       startTime: _startTime,
                       endTime: _endTime,
                       guestList: _selectedGuestList,

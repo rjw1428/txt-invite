@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:txt_invite/src/models/event_settings.dart';
 import 'package:txt_invite/src/models/event_status.dart';
 import 'package:txt_invite/src/models/guest.dart';
+import 'package:txt_invite/src/models/location.dart';
 import 'package:txt_invite/src/models/rsvp.dart';
 
 class Event {
@@ -23,7 +24,7 @@ class Event {
   final EventSettings settings;
   final List<Guest> guestList;
   final String? qrCodeImageUrl;
-  final String? location;
+  final Location? location;
   final double? invitationHeight;
   final double? invitationWidth;
 
@@ -78,7 +79,7 @@ class Event {
     EventSettings? settings,
     List<Guest>? guestList,
     String? qrCodeImageUrl,
-    String? location,
+    Location? location,
     double? invitationHeight,
     double? invitationWidth,
   }) {
@@ -125,7 +126,7 @@ class Event {
       settings: EventSettings.fromMap(map['settings'] ?? {}),
       guestList: (map['guestList'] as List<dynamic>?)?.map((e) => Guest.fromMap(e)).toList() ?? [],
       qrCodeImageUrl: map['qrCodeImageUrl'],
-      location: map['location'],
+      location: map['location'] != null ? Location.fromMap(Map<String, dynamic>.from(map['location'])) : null,
       invitationHeight: (map['invitationHeight'] as num?)?.toDouble() ?? 400.0,
       invitationWidth: (map['invitationWidth'] as num?)?.toDouble() ?? 600.0,
     );
@@ -140,7 +141,7 @@ class Event {
       'invitationBackground': invitationBackground,
       'invitationImageThumbnailUrl': invitationImageThumbnailUrl,
       'qrCodeImageUrl': qrCodeImageUrl,
-      'location': location,
+      'location': location?.toMap(),
       'invitationHeight': invitationHeight,
       'invitationWidth': invitationWidth,
       'createdBy': createdBy,

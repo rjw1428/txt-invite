@@ -11,6 +11,7 @@ import 'package:go_router/go_router.dart';
 import 'package:txt_invite/src/utils/constants.dart';
 import 'package:txt_invite/src/utils/functions.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:txt_invite/src/models/location.dart';
 import 'package:txt_invite/src/ui/widgets/create_event_steps/event_details_step.dart';
 import 'package:txt_invite/src/ui/widgets/create_event_steps/event_settings_step.dart';
 
@@ -153,10 +154,8 @@ class _EventCardState extends State<EventCard> {
               final formKey = GlobalKey<FormState>();
               final titleController = TextEditingController(text: event.title);
               final descriptionController = TextEditingController(text: event.description);
-              final locationController = TextEditingController(text: event.location);
-              DateTime? startTime = event.startTime;
-              DateTime? endTime = event.endTime;
-              var isLocationOptional = event.location == null || event.location!.isEmpty;
+              final locationAddressController = TextEditingController(text: event.location?.address ?? '');
+              final locationDisplayLabelController = TextEditingController(text: event.location?.displayLabel ?? '');
 
               return StatefulBuilder(
                 builder: (context, setState) {
@@ -166,25 +165,20 @@ class _EventCardState extends State<EventCard> {
                       formKey: formKey,
                       titleController: titleController,
                       descriptionController: descriptionController,
-                      startTime: startTime,
-                      endTime: endTime,
+                      startTime: event.startTime,
+                      endTime: event.endTime,
                       onStartTimeChanged: (dateTime) {
                         setState(() {
-                          startTime = dateTime;
+                          event = event.copyWith(startTime: dateTime);
                         });
                       },
                       onEndTimeChanged: (dateTime) {
                         setState(() {
-                          endTime = dateTime;
+                          event = event.copyWith(endTime: dateTime);
                         });
                       },
-                      locationController: locationController,
-                      isLocationOptional: isLocationOptional,
-                      onLocationOptionalChanged: (isOptional) {
-                        setState(() {
-                          isLocationOptional = isOptional;
-                        });
-                      },
+                      locationAddressController: locationAddressController,
+                      locationDisplayLabelController: locationDisplayLabelController,
                     ),
                     actions: [
                       TextButton(
@@ -199,9 +193,10 @@ class _EventCardState extends State<EventCard> {
                             final updatedEvent = event.copyWith(
                               title: titleController.text,
                               description: descriptionController.text,
-                              startTime: startTime,
-                              endTime: endTime,
-                              location: locationController.text,
+                              location: Location(
+                                address: locationAddressController.text,
+                                displayLabel: locationDisplayLabelController.text,
+                              ),
                             );
                             await Api().events.updateEvent(updatedEvent);
                             widget.onUpdate();
@@ -342,33 +337,113 @@ class _EventCardState extends State<EventCard> {
                 style: const TextStyle(fontSize: 16),
                 linkStyle: const TextStyle(color: Colors.blue),
               ),
-              if (event.location != null && event.location!.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8.0),
-                  child: Text(
-                    'Location: ${event.location}',
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              if (event.location != null) ...[
+                const SizedBox(height: 8),
+                const Text('Location:', style: TextStyle(
+                  fontSize: 18,
                   ),
                 ),
+                if (event.location!.address != null && event.location!.displayLabel != null) 
+                  GestureDetector(
+                    onTap: () async {
+                      if (event.location!.address!.startsWith('http')) {
+                        final uri = Uri.parse(event.location!.address!);
+                        if (await canLaunchUrl(uri)) {
+                          await launchUrl(uri);
+                        }
+                        else {
+                          print('Could not launch $uri');
+                        }
+                      } else {
+                        final query = Uri.encodeComponent(event.location!.address!,);
+                        final uri = Uri.parse('https://www.google.com/maps/search/?api=1&query=$query');
+                        if (await canLaunchUrl(uri)) {
+                          await launchUrl(uri);
+                        }
+                        else {
+                          print('Could not launch $uri');
+                        }
+                      }
+                    },
+                    child: Text(
+                      '${event.location!.displayLabel}',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.blue,
+                        decoration: TextDecoration.underline,
+                      ),
+                    ),
+                  )
+                else if (event.location!.displayLabel != null)
+                  SelectableText(
+                    '${event.location!.displayLabel}',
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  )
+                else if (event.location!.address != null)
+                  GestureDetector(
+                    onTap: () async {
+                      if (event.location!.address!.startsWith('http')) {
+                        final uri = Uri.parse(event.location!.address!);
+                        if (await canLaunchUrl(uri)) {
+                          await launchUrl(uri);
+                        }
+                        else {
+                          print('Could not launch $uri');
+                        }
+                      } else {
+                        final query = Uri.encodeComponent(event.location!.address!,);
+                        final uri = Uri.parse('https://www.google.com/maps/search/?api=1&query=$query');
+                        if (await canLaunchUrl(uri)) {
+                          await launchUrl(uri);
+                        }
+                        else {
+                          print('Could not launch $uri');
+                        }
+                      }
+                    },
+                    child: Text(
+                      '${event.location!.address}',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.blue,
+                        decoration: TextDecoration.underline,
+                      ),
+                    ),
+                  ),
+              ],
               const SizedBox(height: 8),
               Text(
                 'Starts: ${dateTimeFormat.format(event.startTime.toLocal())}',
               ),
               Text('Ends: ${dateTimeFormat.format(event.endTime.toLocal())}'),
               const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Attending: ${event.rsvpCounts[RsvpStatus.attending] ?? 0}',
-                  ),
-                  Text('Maybe: ${event.rsvpCounts[RsvpStatus.maybe] ?? 0}'),
-                  Text(
-                    'Not Attending: ${event.rsvpCounts[RsvpStatus.notAttending] ?? 0}',
-                  ),
-                  Text('Pending: ${event.rsvpCounts[RsvpStatus.pending] ?? 0}'),
-                ],
-              ),
+              if (event.settings.rsvpRequired) ...[
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Attending: ${event.rsvpCounts[RsvpStatus.attending] ?? 0}',
+                    ),
+                    Text('Maybe: ${event.rsvpCounts[RsvpStatus.maybe] ?? 0}'),
+                    Text(
+                      'Not Attending: ${event.rsvpCounts[RsvpStatus.notAttending] ?? 0}',
+                    ),
+                    Text('Pending: ${event.rsvpCounts[RsvpStatus.pending] ?? 0}'),
+                  ],
+                )
+              ] else ...[
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.start,
+                  children: [
+                    Text('Invited: ${event.inviteCount}'),
+                  ],
+                ),
+              ],
               if (event.status == EventStatus.cancelled) ...[
                 const SizedBox(height: 8),
                 Center(
