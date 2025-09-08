@@ -1,21 +1,21 @@
-
 import 'package:flutter/material.dart';
 import 'package:txt_invite/src/models/event.dart';
 import 'package:txt_invite/src/models/guest.dart';
 import 'package:txt_invite/src/services/api.dart';
 
-enum SmsStatus {
-  pending,
-  sending,
-  sent,
-  failed,
-}
+enum SmsStatus { pending, sending, sent, failed }
+
+const MESSAGE_DELAY_SECONDS = Duration(seconds: 3);
 
 class SmsStatusScreen extends StatefulWidget {
   final Event? event;
   final List<Guest>? guestList;
 
-  const SmsStatusScreen({super.key, required this.event, required this.guestList});
+  const SmsStatusScreen({
+    super.key,
+    required this.event,
+    required this.guestList,
+  });
 
   @override
   State<SmsStatusScreen> createState() => _SmsStatusScreenState();
@@ -37,7 +37,6 @@ class _SmsStatusScreenState extends State<SmsStatusScreen> {
   Future<void> _sendSmsMessages() async {
     setState(() => _retry = false);
     for (final guest in widget.guestList ?? []) {
-
       if (_smsStatus[guest.id!] == SmsStatus.sent ||
           _smsStatus[guest.id!] == SmsStatus.sending) {
         continue; // Skip already sent or sending guests
@@ -59,7 +58,9 @@ class _SmsStatusScreenState extends State<SmsStatusScreen> {
             _smsStatus[guest.id!] = SmsStatus.sent;
           });
         }
-        await Future.delayed(const Duration(milliseconds: 500)); // Delay to let messages send
+        await Future.delayed(
+          MESSAGE_DELAY_SECONDS,
+        ); // Delay to let messages send
       } catch (e) {
         setState(() {
           _retry = true;
@@ -76,9 +77,9 @@ class _SmsStatusScreenState extends State<SmsStatusScreen> {
       child: Column(
         children: [
           const Text(
-              'Sending Invite Messages',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
+            'Sending Invite Messages',
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+          ),
           Expanded(
             child: ListView.builder(
               itemCount: widget.guestList?.length ?? 0,
@@ -92,11 +93,12 @@ class _SmsStatusScreenState extends State<SmsStatusScreen> {
                     status == SmsStatus.sent
                         ? Icons.check_circle
                         : status == SmsStatus.failed
-                            ? Icons.error
-                            : Icons.pending,
-                    color: status == SmsStatus.sent
-                        ? Colors.green
-                        : status == SmsStatus.failed
+                        ? Icons.error
+                        : Icons.pending,
+                    color:
+                        status == SmsStatus.sent
+                            ? Colors.green
+                            : status == SmsStatus.failed
                             ? Colors.red
                             : Colors.grey,
                   ),
