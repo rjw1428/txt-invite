@@ -89,43 +89,9 @@ class _ConfirmationStepState extends State<ConfirmationStep> {
             ),
             if (widget.location != null) ...[
               const SizedBox(height: 8),
-              const Text('Location:', style: TextStyle(
-                fontSize: 18,
-                ),
-              ),
-              if (widget.location!.address != null && widget.location!.displayLabel != null) 
-                GestureDetector(
-                  onTap: () async {
-                    if (widget.location!.address!.startsWith('http')) {
-                      final uri = Uri.parse(widget.location!.address!);
-                      if (await canLaunchUrl(uri)) {
-                        await launchUrl(uri);
-                      }
-                      else {
-                        print('Could not launch $uri');
-                      }
-                    } else {
-                      final query = Uri.encodeComponent(widget.location!.address!,);
-                      final uri = Uri.parse('https://www.google.com/maps/search/?api=1&query=$query');
-                      if (await canLaunchUrl(uri)) {
-                        await launchUrl(uri);
-                      }
-                      else {
-                        print('Could not launch $uri');
-                      }
-                    }
-                  },
-                  child: Text(
-                    '${widget.location!.displayLabel}',
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.blue,
-                      decoration: TextDecoration.underline,
-                    ),
-                  ),
-                )
-              else if (widget.location!.displayLabel != null)
+              const Text('Location:', style: TextStyle(fontSize: 18)),
+              if (widget.location!.address == null ||
+                  widget.location!.address!.isEmpty)
                 SelectableText(
                   '${widget.location!.displayLabel}',
                   style: const TextStyle(
@@ -133,30 +99,32 @@ class _ConfirmationStepState extends State<ConfirmationStep> {
                     fontWeight: FontWeight.bold,
                   ),
                 )
-              else if (widget.location!.address != null)
+              else
                 GestureDetector(
                   onTap: () async {
                     if (widget.location!.address!.startsWith('http')) {
                       final uri = Uri.parse(widget.location!.address!);
                       if (await canLaunchUrl(uri)) {
                         await launchUrl(uri);
-                      }
-                      else {
+                      } else {
                         print('Could not launch $uri');
                       }
                     } else {
-                      final query = Uri.encodeComponent(widget.location!.address!,);
-                      final uri = Uri.parse('https://www.google.com/maps/search/?api=1&query=$query');
+                      final query = Uri.encodeComponent(
+                        widget.location!.address!,
+                      );
+                      final uri = Uri.parse(
+                        'https://www.google.com/maps/search/?api=1&query=$query',
+                      );
                       if (await canLaunchUrl(uri)) {
                         await launchUrl(uri);
-                      }
-                      else {
+                      } else {
                         print('Could not launch $uri');
                       }
                     }
                   },
                   child: Text(
-                    '${widget.location!.address}',
+                    '${widget.location?.displayLabel?.isEmpty ?? true ? widget.location!.address : widget.location!.displayLabel}',
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -195,7 +163,7 @@ class _ConfirmationStepState extends State<ConfirmationStep> {
             const SizedBox(height: 8),
             ...widget.guestList.map(
               (guest) => Text("${guest.firstName} ${guest.lastName}"),
-            ), 
+            ),
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: () => _showSaveGuestListDialog(context),

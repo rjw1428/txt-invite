@@ -1,11 +1,10 @@
-
 import 'dart:async';
 import 'package:flutter/material.dart';
 
 class CountdownTimer extends StatefulWidget {
   final DateTime targetDate;
 
-  const CountdownTimer({Key? key, required this.targetDate}) : super(key: key);
+  const CountdownTimer({super.key, required this.targetDate});
 
   @override
   _CountdownTimerState createState() => _CountdownTimerState();
@@ -60,17 +59,9 @@ class _CountdownTimerState extends State<CountdownTimer> {
         children: [
           Text(
             '$value',
-            style: const TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-            ),
+            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
           ),
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 12,
-            ),
-          ),
+          Text(label, style: const TextStyle(fontSize: 12)),
         ],
       ),
     );

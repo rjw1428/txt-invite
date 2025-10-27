@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
@@ -50,11 +49,14 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
     (_) => GlobalKey<FormState>(),
   );
   final ScreenshotController _screenshotController = ScreenshotController();
-  final GlobalKey<EventDetailsStepState> _eventDetailsStepKey = GlobalKey<EventDetailsStepState>();
+  final GlobalKey<EventDetailsStepState> _eventDetailsStepKey =
+      GlobalKey<EventDetailsStepState>();
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
-  final TextEditingController _locationAddressController = TextEditingController();
-  final TextEditingController _locationDisplayLabelController = TextEditingController();
+  final TextEditingController _locationAddressController =
+      TextEditingController();
+  final TextEditingController _locationDisplayLabelController =
+      TextEditingController();
   DateTime? _startTime;
   DateTime? _endTime;
   Invitation? _selectedTemplate;
@@ -109,8 +111,8 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
       return;
     }
     _ad!.fullScreenContentCallback = FullScreenContentCallback(
-      onAdShowedFullScreenContent: (RewardedAd ad) =>
-          print('ad onAdShowedFullScreenContent.'),
+      onAdShowedFullScreenContent:
+          (RewardedAd ad) => print('ad onAdShowedFullScreenContent.'),
       onAdDismissedFullScreenContent: (RewardedAd ad) {
         print('$ad onAdDismissedFullScreenContent.');
         ad.dispose();
@@ -125,9 +127,10 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
 
     _ad!.setImmersiveMode(true);
     _ad!.show(
-        onUserEarnedReward: (AdWithoutView ad, RewardItem reward) {
-      print('$ad with reward $RewardItem(${reward.amount}, ${reward.type})');
-    });
+      onUserEarnedReward: (AdWithoutView ad, RewardItem reward) {
+        print('$ad with reward $RewardItem(${reward.amount}, ${reward.type})');
+      },
+    );
     _ad = null;
   }
 
@@ -143,7 +146,8 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
     if (isValid) {
       if (_currentPage == CreateEventSteps.invitationCustomization) {
         setState(() {
-          _isTakingScreenshot = true; // Hack to remove the border of selected text
+          // Hack to remove the border of selected text
+          _isTakingScreenshot = true;
         });
         try {
           _invitationImage = await _screenshotController.capture();
@@ -218,6 +222,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
           _invitationImage!,
           'invitations/${user.id}_${DateTime.now().millisecondsSinceEpoch}_preview.png',
         );
+        print('Uploaded invitation image URL: $invitationThumbnailImageUrl');
         final newEvent = Event(
           id: '',
           title: _titleController.text,
@@ -240,14 +245,20 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
         );
 
         final event = await Api().events.createEvent(newEvent);
+        print('Event created with ID: ${event.id}');
+
         final updatedGuestList = await Api().events.addGuestListToEvent(
           event.id,
           _selectedGuestList,
         );
 
+        print('Guest list updated with ${updatedGuestList.length} guests.');
+
         if (_eventSettings.qrCodeEnabled) {
           final qrCodeImageUrl = await generateQrCode(event);
-          return Api().events.updateEvent(event.copyWith(qrCodeImageUrl: qrCodeImageUrl));
+          return Api().events.updateEvent(
+            event.copyWith(qrCodeImageUrl: qrCodeImageUrl),
+          );
         }
 
         _pageController.animateToPage(
@@ -281,9 +292,13 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
           Column(
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 0.0, vertical: 8.0),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 0.0,
+                  vertical: 8.0,
+                ),
                 child: AnimatedProgressbar(
-                  value: (_currentPage.index + 1) / CreateEventSteps.values.length,
+                  value:
+                      (_currentPage.index + 1) / CreateEventSteps.values.length,
                   height: 6,
                   backgroundColor: Colors.grey[300],
                 ),
@@ -305,7 +320,8 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                       titleController: _titleController,
                       descriptionController: _descriptionController,
                       locationAddressController: _locationAddressController,
-                      locationDisplayLabelController: _locationDisplayLabelController,
+                      locationDisplayLabelController:
+                          _locationDisplayLabelController,
                       startTime: _startTime,
                       endTime: _endTime,
                       onStartTimeChanged: (dateTime) {
@@ -330,7 +346,8 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                     InvitationCustomizationStep(
                       formKey: _formKeys[2],
                       selectedTemplate: Invitation(
-                        backgroundImage: _selectedTemplate?.backgroundImage ?? '',
+                        backgroundImage:
+                            _selectedTemplate?.backgroundImage ?? '',
                         textElements: [
                           TextElement(
                             content: _titleController.text,
@@ -338,32 +355,38 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                             size: 48,
                             color: Colors.white,
                             x: 200,
-                            y: 150,),
+                            y: 150,
+                          ),
                           TextElement(
                             content: _locationDisplayLabelController.text,
                             fontFace: FONTS[1],
                             size: 32,
                             color: Colors.white,
                             x: 200,
-                            y: 200),
+                            y: 200,
+                          ),
                           TextElement(
-                            content: "Start: ${dateTimeFormat.format(_startTime?.toLocal() ?? DateTime.now())}",
+                            content:
+                                "Start: ${dateTimeFormat.format(_startTime?.toLocal() ?? DateTime.now())}",
                             fontFace: FONTS[1],
                             size: 32,
                             color: Colors.white,
                             x: 200,
-                            y: 200),
+                            y: 200,
+                          ),
                           TextElement(
-                            content: "End: ${dateTimeFormat.format(_endTime?.toLocal() ?? DateTime.now())}",
+                            content:
+                                "End: ${dateTimeFormat.format(_endTime?.toLocal() ?? DateTime.now())}",
                             fontFace: FONTS[1],
                             size: 32,
                             color: Colors.white,
                             x: 200,
-                            y: 225)
+                            y: 225,
+                          ),
                         ],
-                        imageElements: [], 
-                        width: 400, 
-                        height: 300
+                        imageElements: [],
+                        width: 400,
+                        height: 300,
                       ),
                       screenshotController: _screenshotController,
                       isTakingScreenshot: _isTakingScreenshot,
@@ -398,7 +421,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                       endTime: _endTime,
                       guestList: _selectedGuestList,
                       settings: _eventSettings,
-                      invitationImage: _invitationImage
+                      invitationImage: _invitationImage,
                     ),
                     SmsStatusScreen(
                       event: _event,

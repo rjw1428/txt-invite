@@ -236,7 +236,7 @@ class _InvitationCustomizationStepState
                             ),
                           ),
                         );
-                      }).toList(),
+                      }),
                     ],
                   ),
                 ),

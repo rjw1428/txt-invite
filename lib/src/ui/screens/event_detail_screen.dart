@@ -184,7 +184,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     if (kIsWeb && Api().auth.currentUser == null) {
       link = Uri.base.resolveUri(GoRouterState.of(context).uri).toString();
     } else {
-      link = '${HOST}/events/${event.id}?guestId=${Api().auth.currentUser!.id}';
+      link = '$HOST/events/${event.id}?guestId=${Api().auth.currentUser!.id}';
     }
 
     description += '\n\nView event details: $link';
@@ -287,46 +287,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                     'Location:',
                                     style: TextStyle(fontSize: 18),
                                   ),
-                                  if (event.location!.address != null &&
-                                      event.location!.displayLabel != null)
-                                    GestureDetector(
-                                      onTap: () async {
-                                        if (event.location!.address!.startsWith(
-                                          'http',
-                                        )) {
-                                          final uri = Uri.parse(
-                                            event.location!.address!,
-                                          );
-                                          if (await canLaunchUrl(uri)) {
-                                            await launchUrl(uri);
-                                          } else {
-                                            print('Could not launch $uri');
-                                          }
-                                        } else {
-                                          final query = Uri.encodeComponent(
-                                            event.location!.address!,
-                                          );
-                                          final uri = Uri.parse(
-                                            'https://www.google.com/maps/search/?api=1&query=$query',
-                                          );
-                                          if (await canLaunchUrl(uri)) {
-                                            await launchUrl(uri);
-                                          } else {
-                                            print('Could not launch $uri');
-                                          }
-                                        }
-                                      },
-                                      child: Text(
-                                        '${event.location!.displayLabel}',
-                                        style: const TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.bold,
-                                          color: Colors.blue,
-                                          decoration: TextDecoration.underline,
-                                        ),
-                                      ),
-                                    )
-                                  else if (event.location!.displayLabel != null)
+                                  // Label Only
+                                  if (event.location!.address == null ||
+                                      event.location!.address!.isEmpty)
                                     SelectableText(
                                       '${event.location!.displayLabel}',
                                       style: const TextStyle(
@@ -334,7 +297,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                         fontWeight: FontWeight.bold,
                                       ),
                                     )
-                                  else if (event.location!.address != null)
+                                  // Both Address and Label or Address Only
+                                  else
                                     GestureDetector(
                                       onTap: () async {
                                         if (event.location!.address!.startsWith(
@@ -363,7 +327,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                         }
                                       },
                                       child: Text(
-                                        '${event.location!.address}',
+                                        '${event.location?.displayLabel?.isEmpty ?? true ? event.location!.address : event.location!.displayLabel}',
                                         style: const TextStyle(
                                           fontSize: 16,
                                           fontWeight: FontWeight.bold,

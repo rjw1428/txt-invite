@@ -1,7 +1,7 @@
 import 'package:intl/intl.dart';
 
 const APP_TITLE = 'You\'ve Been Invited';
-const HOST = 'https://youvebeeninvited.com/';
+const HOST = 'https://youvebeeninvited.com';
 const ANONYMOUS_GUEST_NAME = 'zz_anonymous_qr_guest';
 const FONTS = [
   'roboto',
