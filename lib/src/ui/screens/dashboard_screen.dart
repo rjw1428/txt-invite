@@ -17,38 +17,47 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   final GlobalKey<_EventsListState> _upcomingEventsKey = GlobalKey<_EventsListState>();
 
-  Future<PaginatedResult<Event>> fetchCurrentEvents(
-    DocumentSnapshot? lastDocument,
-  ) async {
+  Future<PaginatedResult<Event>> fetchCurrentEvents(DocumentSnapshot? lastDocument) async {
     final user = Api().auth.currentUser;
     if (user == null) {
       throw Exception('User not logged in');
     }
     final currentUserId = user.id;
     final now = DateTime.now();
-    final result = await Api().events.getActiveEvents(
-      currentUserId,
-      now,
-      lastDocument,
-    );
+    final result = await Api().events.getActiveEvents(currentUserId, now, lastDocument);
     return result;
   }
 
-  Future<PaginatedResult<Event>> fetchPastEvents(
-    DocumentSnapshot? lastDocument,
-  ) async {
+  Future<PaginatedResult<Event>> fetchPastEvents(DocumentSnapshot? lastDocument) async {
     final user = Api().auth.currentUser;
     if (user == null) {
       throw Exception('User not logged in');
     }
     final currentUserId = user.id;
     final now = DateTime.now();
-    final result = await Api().events.getEventHistory(
-      currentUserId,
-      now,
-      lastDocument,
-    );
+    final result = await Api().events.getEventHistory(currentUserId, now, lastDocument);
     return result;
+  }
+
+  Future<void> _refreshFCMToken() async {
+    final userId = Api().auth.currentUser?.id;
+    if (userId == null) {
+      return;
+    }
+    final user = await Api().auth.getUserProfile(userId);
+    if (user == null) {
+      return;
+    }
+    final fcmToken = await Api().notifications.getDeviceToken(userId);
+    if (fcmToken != null && fcmToken != user.fcmToken) {
+      await Api().notifications.updateFcmToken(userId, fcmToken);
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshFCMToken();
   }
 
   @override
@@ -58,30 +67,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Dashboard'),
-          bottom: const TabBar(
-            tabs: [Tab(text: 'Upcoming Events'), Tab(text: 'Event History')],
-          ),
+          bottom: const TabBar(tabs: [Tab(text: 'Upcoming Events'), Tab(text: 'Event History')]),
         ),
         body: TabBarView(
           children: [
-            _EventsList(
-              key: _upcomingEventsKey,
-              fetchEvents: fetchCurrentEvents,
-            ),
-            _EventsList(
-              fetchEvents: fetchPastEvents,
-            ),
+            _EventsList(key: _upcomingEventsKey, fetchEvents: fetchCurrentEvents),
+            _EventsList(fetchEvents: fetchPastEvents),
           ],
         ),
         floatingActionButton: FloatingActionButton(
           onPressed: () async {
             await Navigator.of(context).push(
               MaterialPageRoute(
-                builder: (context) => CreateEventScreen(
-                  onComplete: () {
-                    _upcomingEventsKey.currentState?.refresh();
-                  },
-                ),
+                builder:
+                    (context) => CreateEventScreen(
+                      onComplete: () {
+                        _upcomingEventsKey.currentState?.refresh();
+                      },
+                    ),
               ),
             );
           },
@@ -94,10 +97,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 }
 
 class _EventsList extends StatefulWidget {
-  const _EventsList({
-    super.key,
-    required this.fetchEvents,
-  });
+  const _EventsList({super.key, required this.fetchEvents});
 
   final Future<PaginatedResult<Event>> Function(DocumentSnapshot?) fetchEvents;
 
@@ -117,9 +117,7 @@ class _EventsListState extends State<_EventsList> {
     super.initState();
     _fetchEvents();
     _scrollController.addListener(() {
-      if (_scrollController.position.pixels >=
-              _scrollController.position.maxScrollExtent - 200 &&
-          !_isLoading) {
+      if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200 && !_isLoading) {
         _fetchEvents();
       }
     });
@@ -176,25 +174,25 @@ class _EventsListState extends State<_EventsList> {
     return _events.isEmpty && _isAllLoaded
         ? const Center(child: Text('No events found'))
         : RefreshIndicator(
-            onRefresh: () async {
-              refresh();
+          onRefresh: () async {
+            refresh();
+          },
+          child: ListView.builder(
+            controller: _scrollController,
+            itemCount: _events.length + (_isLoading ? 1 : 0),
+            itemBuilder: (context, index) {
+              if (index == _events.length) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              final event = _events[index];
+              return EventCard(
+                event: event,
+                onUpdate: () {
+                  refresh();
+                },
+              );
             },
-            child: ListView.builder(
-              controller: _scrollController,
-              itemCount: _events.length + (_isLoading ? 1 : 0),
-              itemBuilder: (context, index) {
-                if (index == _events.length) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                final event = _events[index];
-                return EventCard(
-                  event: event,
-                  onUpdate: () {
-                    refresh();
-                  },
-                );
-              },
-            ),
-          );
+          ),
+        );
   }
 }

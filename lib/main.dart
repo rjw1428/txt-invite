@@ -36,45 +36,29 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
     TelephonyService(),
     FirebaseCommentService(),
     FirebaseNotificationService(),
-    FirebaseTemplateService()
+    FirebaseTemplateService(),
   );
   await Api().notifications.handleBackgroundMessage(message);
 }
 
 final _router = GoRouter(
   routes: [
-    GoRoute(
-      path: '/',
-      builder: (context, state) => const HomeScreen(),
-    ),
-    GoRoute(
-      path: '/login',
-      builder: (context, state) => const LoginScreen(),
-    ),
-    GoRoute(
-      path: '/signup',
-      builder: (context, state) => const CreateAccountScreen(),
-    ),
-    GoRoute(
-      path: '/dashboard',
-      builder: (context, state) => const DashboardScreen(),
-    ),
+    GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
+    GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
+    GoRoute(path: '/signup', builder: (context, state) => const CreateAccountScreen()),
+    GoRoute(path: '/dashboard', builder: (context, state) => const DashboardScreen()),
     GoRoute(
       path: '/rsvp/:eventId',
-      builder: (context, state) => RsvpScreen(
-        eventId: state.pathParameters['eventId']!,
-        guestId: state.uri.queryParameters['guestId']!,
-      ),
+      builder:
+          (context, state) =>
+              RsvpScreen(eventId: state.pathParameters['eventId']!, guestId: state.uri.queryParameters['guestId']!),
     ),
     GoRoute(
       path: '/events/:eventId',
       builder: (context, state) {
         final eventId = state.pathParameters['eventId']!;
         final guestId = state.uri.queryParameters['guestId'];
-        return EventDetailScreen(
-          eventId: eventId,
-          guestId: guestId,
-        );
+        return EventDetailScreen(eventId: eventId, guestId: guestId);
       },
       redirect: (context, state) {
         final guestId = state.uri.queryParameters['guestId'];
@@ -84,10 +68,7 @@ final _router = GoRouter(
         return null;
       },
     ),
-    GoRoute(
-      path: '/guest-lists',
-      builder: (context, state) => const GuestListScreen(),
-    ),
+    GoRoute(path: '/guest-lists', builder: (context, state) => const GuestListScreen()),
   ],
   redirect: (context, state) {
     final loggedIn = FirebaseAuth.instance.currentUser != null;
@@ -127,9 +108,7 @@ void main() async {
   if (!kIsWeb) {
     MobileAds.instance.initialize();
   }
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   Api.initialize(
     FirebaseAuthService(),
@@ -139,7 +118,7 @@ void main() async {
     TelephonyService(),
     FirebaseCommentService(),
     FirebaseNotificationService(),
-    FirebaseTemplateService()
+    FirebaseTemplateService(),
   );
 
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
@@ -156,10 +135,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp.router(
       title: APP_TITLE,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-        useMaterial3: true,
-      ),
+      theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple), useMaterial3: true),
       debugShowCheckedModeBanner: false,
       routerConfig: _router,
     );

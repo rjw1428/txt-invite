@@ -50,6 +50,15 @@ export const ogPreview = onRequest(async (request, response) => {
       response.status(500).send("Event data is empty");
       return;
     }
+    // mark guest as viewed
+    await admin.firestore()
+      .collection("events")
+      .doc(eventId)
+      .collection("guestList")
+      .doc(guestId)
+      .set({
+        viewed: true,
+      }, {merge: true});
 
     const title = eventData.title || "Event Invitation";
     const description = eventData.description || "You're invited to an event!";
@@ -246,6 +255,10 @@ export const sendCommentNotification = onDocumentCreated(
 
     // Get host's FCM token
     const hostId = eventData.createdBy;
+    if (hostId === commentData.authorId) {
+      logger.info("Comment made by host, no notification sent");
+      return;
+    }
     const userDoc = await admin.firestore()
       .collection("users")
       .doc(hostId)

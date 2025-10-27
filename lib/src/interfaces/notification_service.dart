@@ -4,4 +4,5 @@ abstract class NotificationService {
   Future<String?> getDeviceToken(String userId);
   void handleForegroundMessage();
   Future<void> handleBackgroundMessage(RemoteMessage message);
+  Future<void> updateFcmToken(String userId, String fcmToken);
 }
