@@ -1,3 +1,4 @@
+import 'package:txt_invite/src/models/guest_group.dart';
 import 'package:txt_invite/src/models/location.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
@@ -5,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:txt_invite/src/models/comment.dart';
 import 'package:txt_invite/src/models/event.dart';
-import 'package:txt_invite/src/models/guest.dart';
 import 'package:txt_invite/src/models/rsvp.dart';
 import 'package:txt_invite/src/services/downloader/downloader_service.dart';
 import 'package:txt_invite/src/ui/widgets/banner_ad/banner_ad.dart';
@@ -31,7 +31,7 @@ class EventDetailScreen extends StatefulWidget {
 
 class _EventDetailScreenState extends State<EventDetailScreen> {
   late Future<Event> _eventFuture;
-  late Future<List<Guest>> _guestListFuture;
+  late Future<List<GuestGroup>> _guestListFuture;
   final _commentController = TextEditingController();
 
   // final size = await AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(
@@ -93,7 +93,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           final guestList = await _guestListFuture;
           if (guestList.isNotEmpty) {
             final guest = guestList.firstWhere((g) => g.id == widget.guestId);
-            author = '${guest.firstName} ${guest.lastName}';
+            author = '${guest.mainContact.firstName} ${guest.mainContact.lastName}';
           }
         }
       }
@@ -356,7 +356,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                 const SizedBox(height: 16),
                                 if (event.settings.guestListVisible) ...[
                                   const Text('Guests:', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                                  FutureBuilder<List<Guest>>(
+                                  FutureBuilder<List<GuestGroup>>(
                                     future: _guestListFuture,
                                     builder: (context, guestListSnapshot) {
                                       if (guestListSnapshot.connectionState == ConnectionState.waiting) {
@@ -378,7 +378,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                                   if (guest.id == widget.guestId) {
                                                     return Row(
                                                       children: [
-                                                        Text('- ${guest.firstName} ${guest.lastName}'),
+                                                        Text(
+                                                          '- ${guest.mainContact.firstName} ${guest.mainContact.lastName}',
+                                                        ),
                                                         const SizedBox(width: 8),
                                                         DropdownButton<RsvpStatus>(
                                                           value: guest.rsvp!.status,
@@ -403,11 +405,11 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                                   // Displaying other guests
                                                   if (!isGuestViewing && Api().auth.currentUser != null) {
                                                     return Text(
-                                                      '- ${guest.firstName} ${guest.lastName} (${_getRsvpStatusString(guest.rsvp!.status)}) - ${guest.viewed ? 'Viewed' : 'Not Viewed'}',
+                                                      '- ${guest.mainContact.firstName} ${guest.mainContact.lastName} (${_getRsvpStatusString(guest.rsvp!.status)}) - ${guest.viewed ? 'Viewed' : 'Not Viewed'}',
                                                     );
                                                   }
                                                   return Text(
-                                                    '- ${guest.firstName} ${guest.lastName} (${_getRsvpStatusString(guest.rsvp!.status)}) - ',
+                                                    '- ${guest.mainContact.firstName} ${guest.mainContact.lastName} (${_getRsvpStatusString(guest.rsvp!.status)}) - ',
                                                   );
                                                 }).toList(),
                                           );
@@ -419,10 +421,12 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                               guestList.map((guest) {
                                                 if (!isGuestViewing && Api().auth.currentUser != null) {
                                                   return Text(
-                                                    '- ${guest.firstName} ${guest.lastName} - ${guest.viewed ? 'Viewed' : 'Not Viewed'}',
+                                                    '- ${guest.mainContact.firstName} ${guest.mainContact.lastName} - ${guest.viewed ? 'Viewed' : 'Not Viewed'}',
                                                   );
                                                 }
-                                                return Text('- ${guest.firstName} ${guest.lastName}');
+                                                return Text(
+                                                  '- ${guest.mainContact.firstName} ${guest.mainContact.lastName}',
+                                                );
                                               }).toList(),
                                         );
                                       }

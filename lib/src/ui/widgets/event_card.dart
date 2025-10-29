@@ -3,6 +3,7 @@ import 'package:flutter_linkify/flutter_linkify.dart';
 import 'package:txt_invite/src/models/event.dart';
 import 'package:txt_invite/src/models/event_status.dart';
 import 'package:txt_invite/src/models/guest.dart';
+import 'package:txt_invite/src/models/guest_group.dart';
 import 'package:txt_invite/src/models/rsvp.dart';
 import 'package:txt_invite/src/services/api.dart';
 import 'package:txt_invite/src/ui/screens/add_edit_guest_screen.dart';
@@ -20,12 +21,7 @@ class EventCard extends StatefulWidget {
   final bool limitedActionMenu;
   final VoidCallback onUpdate;
 
-  const EventCard({
-    super.key,
-    required this.event,
-    this.limitedActionMenu = false,
-    required this.onUpdate,
-  });
+  const EventCard({super.key, required this.event, this.limitedActionMenu = false, required this.onUpdate});
 
   @override
   State<EventCard> createState() => _EventCardState();
@@ -46,7 +42,7 @@ class _EventCardState extends State<EventCard> {
         if (value == 'add_guest') {
           final guestList = await Api().events.getGuests(event.id);
           if (guestList.isNotEmpty) {
-            final newGuest = await showDialog<Guest>(
+            final newGuest = await showDialog<GuestGroup>(
               context: context,
               builder: (context) {
                 return AlertDialog(
@@ -60,41 +56,27 @@ class _EventCardState extends State<EventCard> {
             );
             if (newGuest != null) {
               final existingGuest = guestList.firstWhere(
-                (g) => g.phoneNumber == newGuest.phoneNumber,
-                orElse: () => Guest(id: '', phoneNumber: ''),
+                (g) => g.mainContact.phoneNumber == newGuest.mainContact.phoneNumber,
+                orElse: () => GuestGroup(id: '', mainContact: Guest(phoneNumber: '')),
               );
               if (existingGuest.id!.isNotEmpty) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text(
-                      'Guest with phone number ${newGuest.phoneNumber} already exists.',
-                    ),
+                    content: Text('Guest with phone number ${newGuest.mainContact.phoneNumber} already exists.'),
                   ),
                 );
                 return;
               }
-              final guestWithId = await Api().events.addGuest(
-                event.id,
-                newGuest,
-              );
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    'Sending invitation to ${guestWithId.firstName} ${guestWithId.lastName}!',
-                  ),
-                ),
-              );
-              final success = await Api().messaging.sendMessage(
-                guestWithId,
-                event,
-              );
-              final statusMessage =
-                  success
-                      ? 'Invitation delivered to ${guestWithId.firstName} ${guestWithId.lastName}'
-                      : 'Error: Invitation to ${guestWithId.firstName} ${guestWithId.lastName} failed to send.';
+              final guestWithId = await Api().events.addGuest(event.id, newGuest);
               ScaffoldMessenger.of(
                 context,
-              ).showSnackBar(SnackBar(content: Text(statusMessage)));
+              ).showSnackBar(SnackBar(content: Text('Sending invitation to ${guestWithId.mainContactName()}!')));
+              final success = await Api().messaging.sendMessage(guestWithId, event);
+              final statusMessage =
+                  success
+                      ? 'Invitation delivered to ${guestWithId.mainContactName()}.'
+                      : 'Error: Invitation to ${guestWithId.mainContactName()} failed to send.';
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(statusMessage)));
               setState(() {
                 event = event.copyWith(
                   guestList: [...event.guestList, guestWithId],
@@ -117,8 +99,8 @@ class _EventCardState extends State<EventCard> {
                       settings: event.settings,
                       onSettingsChanged: (settings) {
                         setState(() {
-                            event = event.copyWith(settings: settings);
-                          });
+                          event = event.copyWith(settings: settings);
+                        });
                       },
                     ),
                     actions: [
@@ -232,20 +214,16 @@ class _EventCardState extends State<EventCard> {
                               .map((rsvp) {
                                 final guest = guestList.firstWhere(
                                   (g) => g.id == rsvp.id,
-                                  orElse: () => Guest(id: '', phoneNumber: ''),
+                                  orElse: () => GuestGroup(id: '', mainContact: Guest(phoneNumber: '')),
                                 );
                                 return (guest.id!.isNotEmpty) // This shouldn't happen
                                     ? guest
-                                    : Guest(id: '', phoneNumber: '');
+                                    : GuestGroup(id: '', mainContact: Guest(phoneNumber: ''));
                               })
                               .toList();
 
                       for (final guest in guestsToSend) {
-                        await Api().messaging.sendCancellationMessage(
-                          guest,
-                          event,
-                          reason,
-                        );
+                        await Api().messaging.sendCancellationMessage(guest, event, reason);
                       }
                     }
                     widget.onUpdate();
@@ -260,33 +238,12 @@ class _EventCardState extends State<EventCard> {
       },
       itemBuilder:
           (BuildContext context) => <PopupMenuEntry<String>>[
-            if (!limited)
-              const PopupMenuItem<String>(
-                value: 'add_guest',
-                child: Text('Add Guest'),
-              ),
-            const PopupMenuItem<String>(
-              value: 'edit_event',
-              child: Text('Edit Event'),
-            ),
-            const PopupMenuItem<String>(
-              value: 'edit_event_settings',
-              child: Text('Edit Event Settings'),
-            ),
-            if (!limited)
-              const PopupMenuItem<String>(
-                value: 'edit_invitation',
-                child: Text('Edit Invitation'),
-              ),
-            if (!limited)
-              const PopupMenuItem<String>(
-                value: 'cancel_event',
-                child: Text('Cancel Event'),
-              ),
-            const PopupMenuItem<String>(
-              value: 'delete_event',
-              child: Text('Delete Event'),
-            ),
+            if (!limited) const PopupMenuItem<String>(value: 'add_guest', child: Text('Add Guest')),
+            const PopupMenuItem<String>(value: 'edit_event', child: Text('Edit Event')),
+            const PopupMenuItem<String>(value: 'edit_event_settings', child: Text('Edit Event Settings')),
+            if (!limited) const PopupMenuItem<String>(value: 'edit_invitation', child: Text('Edit Invitation')),
+            if (!limited) const PopupMenuItem<String>(value: 'cancel_event', child: Text('Cancel Event')),
+            const PopupMenuItem<String>(value: 'delete_event', child: Text('Delete Event')),
           ],
     );
   }
@@ -304,13 +261,7 @@ class _EventCardState extends State<EventCard> {
           title: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                event.title,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
+              Text(event.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               actionMenu(context, limited: widget.limitedActionMenu),
             ],
           ),
@@ -318,12 +269,7 @@ class _EventCardState extends State<EventCard> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (event.invitationImageThumbnailUrl != 'nothing')
-                Image.network(
-                  event.invitationImageThumbnailUrl,
-                  width: 300,
-                  height: 150,
-                  fit: BoxFit.cover,
-                ),
+                Image.network(event.invitationImageThumbnailUrl, width: 300, height: 150, fit: BoxFit.cover),
               const SizedBox(height: 8),
               SelectableLinkify(
                 onOpen: (link) async {
@@ -339,28 +285,23 @@ class _EventCardState extends State<EventCard> {
               ),
               if (event.location != null) ...[
                 const SizedBox(height: 8),
-                const Text('Location:', style: TextStyle(
-                  fontSize: 18,
-                  ),
-                ),
-                if (event.location!.address != null && event.location!.displayLabel != null) 
+                const Text('Location:', style: TextStyle(fontSize: 18)),
+                if (event.location!.address != null && event.location!.displayLabel != null)
                   GestureDetector(
                     onTap: () async {
                       if (event.location!.address!.startsWith('http')) {
                         final uri = Uri.parse(event.location!.address!);
                         if (await canLaunchUrl(uri)) {
                           await launchUrl(uri);
-                        }
-                        else {
+                        } else {
                           print('Could not launch $uri');
                         }
                       } else {
-                        final query = Uri.encodeComponent(event.location!.address!,);
+                        final query = Uri.encodeComponent(event.location!.address!);
                         final uri = Uri.parse('https://www.google.com/maps/search/?api=1&query=$query');
                         if (await canLaunchUrl(uri)) {
                           await launchUrl(uri);
-                        }
-                        else {
+                        } else {
                           print('Could not launch $uri');
                         }
                       }
@@ -378,10 +319,7 @@ class _EventCardState extends State<EventCard> {
                 else if (event.location!.displayLabel != null)
                   SelectableText(
                     '${event.location!.displayLabel}',
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   )
                 else if (event.location!.address != null)
                   GestureDetector(
@@ -390,17 +328,15 @@ class _EventCardState extends State<EventCard> {
                         final uri = Uri.parse(event.location!.address!);
                         if (await canLaunchUrl(uri)) {
                           await launchUrl(uri);
-                        }
-                        else {
+                        } else {
                           print('Could not launch $uri');
                         }
                       } else {
-                        final query = Uri.encodeComponent(event.location!.address!,);
+                        final query = Uri.encodeComponent(event.location!.address!);
                         final uri = Uri.parse('https://www.google.com/maps/search/?api=1&query=$query');
                         if (await canLaunchUrl(uri)) {
                           await launchUrl(uri);
-                        }
-                        else {
+                        } else {
                           print('Could not launch $uri');
                         }
                       }
@@ -417,41 +353,25 @@ class _EventCardState extends State<EventCard> {
                   ),
               ],
               const SizedBox(height: 8),
-              Text(
-                'Starts: ${dateTimeFormat.format(event.startTime.toLocal())}',
-              ),
+              Text('Starts: ${dateTimeFormat.format(event.startTime.toLocal())}'),
               Text('Ends: ${dateTimeFormat.format(event.endTime.toLocal())}'),
               const SizedBox(height: 8),
               if (event.settings.rsvpRequired) ...[
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'Attending: ${event.rsvpCounts[RsvpStatus.attending] ?? 0}',
-                    ),
+                    Text('Attending: ${event.rsvpCounts[RsvpStatus.attending] ?? 0}'),
                     Text('Maybe: ${event.rsvpCounts[RsvpStatus.maybe] ?? 0}'),
-                    Text(
-                      'Not Attending: ${event.rsvpCounts[RsvpStatus.notAttending] ?? 0}',
-                    ),
+                    Text('Not Attending: ${event.rsvpCounts[RsvpStatus.notAttending] ?? 0}'),
                     Text('Pending: ${event.rsvpCounts[RsvpStatus.pending] ?? 0}'),
                   ],
-                )
-              ] else ...[
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  children: [
-                    Text('Invited: ${event.inviteCount}'),
-                  ],
                 ),
+              ] else ...[
+                Row(mainAxisAlignment: MainAxisAlignment.start, children: [Text('Invited: ${event.inviteCount}')]),
               ],
               if (event.status == EventStatus.cancelled) ...[
                 const SizedBox(height: 8),
-                Center(
-                  child: const Text(
-                    'Event has been cancelled',
-                    style: TextStyle(color: Colors.red),
-                  ),
-                ),
+                Center(child: const Text('Event has been cancelled', style: TextStyle(color: Colors.red))),
               ],
             ],
           ),

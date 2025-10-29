@@ -1,8 +1,7 @@
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:txt_invite/src/models/event.dart';
-import 'package:txt_invite/src/models/guest.dart';
+import 'package:txt_invite/src/models/guest_group.dart';
 import 'package:txt_invite/src/models/rsvp.dart';
 import 'package:txt_invite/src/services/api.dart';
 import 'package:txt_invite/src/utils/constants.dart';
@@ -25,7 +24,7 @@ class _RsvpScreenState extends State<RsvpScreen> {
   final _formKey = GlobalKey<FormState>();
   RsvpStatus? _selectedStatus;
   Event? _event;
-  Guest? _guest;
+  GuestGroup? _guest;
   bool _isLoading = true;
   bool _hasResponded = false;
   RsvpStatus? _initialStatus;
@@ -48,13 +47,10 @@ class _RsvpScreenState extends State<RsvpScreen> {
       }
 
       Rsvp rsvp =
-          await Api().events.getRsvp(event.id, widget.guestId) ??
-              Rsvp(id: widget.guestId, status: RsvpStatus.pending);
+          await Api().events.getRsvp(event.id, widget.guestId) ?? Rsvp(id: widget.guestId, status: RsvpStatus.pending);
 
       if (rsvp.status != RsvpStatus.pending || !event.settings.rsvpRequired) {
-        GoRouter.of(
-          context,
-        ).go('/events/${widget.eventId}?guestId=${widget.guestId}');
+        GoRouter.of(context).go('/events/${widget.eventId}?guestId=${widget.guestId}');
         return;
       }
 
@@ -70,9 +66,7 @@ class _RsvpScreenState extends State<RsvpScreen> {
       setState(() {
         _isLoading = false;
       });
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Error loading data: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error loading data: $e')));
     }
   }
 
@@ -89,9 +83,7 @@ class _RsvpScreenState extends State<RsvpScreen> {
       return Scaffold(
         appBar: AppBar(title: const Text('RSVP')),
         body: const Center(
-          child: Text(
-            'Error loading details: The event was not found. It may have been canceled. Check with the host',
-          ),
+          child: Text('Error loading details: The event was not found. It may have been canceled. Check with the host'),
         ),
       );
     }
@@ -99,11 +91,7 @@ class _RsvpScreenState extends State<RsvpScreen> {
     if (_guest == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('RSVP')),
-        body: const Center(
-          child: Text(
-            'Error loading details: Your invitation was not found. Check wit hthe host',
-          ),
-        ),
+        body: const Center(child: Text('Error loading details: Your invitation was not found. Check wit hthe host')),
       );
     }
 
@@ -135,36 +123,28 @@ class _RsvpScreenState extends State<RsvpScreen> {
                       ),
                       SelectableText(
                         'Event: ${event.title}',
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                        ),
+                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                       ),
                       SelectableText('Description: ${event.description}'),
                       if (event.location != null) ...[
                         const SizedBox(height: 8),
-                        const Text('Location:', style: TextStyle(
-                          fontSize: 18,
-                          ),
-                        ),
-                        if (event.location!.address != null && event.location!.displayLabel != null) 
+                        const Text('Location:', style: TextStyle(fontSize: 18)),
+                        if (event.location!.address != null && event.location!.displayLabel != null)
                           GestureDetector(
                             onTap: () async {
                               if (event.location!.address!.startsWith('http')) {
                                 final uri = Uri.parse(event.location!.address!);
                                 if (await canLaunchUrl(uri)) {
                                   await launchUrl(uri);
-                                }
-                                else {
+                                } else {
                                   print('Could not launch $uri');
                                 }
                               } else {
-                                final query = Uri.encodeComponent(event.location!.address!,);
+                                final query = Uri.encodeComponent(event.location!.address!);
                                 final uri = Uri.parse('https://www.google.com/maps/search/?api=1&query=$query');
                                 if (await canLaunchUrl(uri)) {
                                   await launchUrl(uri);
-                                }
-                                else {
+                                } else {
                                   print('Could not launch $uri');
                                 }
                               }
@@ -182,10 +162,7 @@ class _RsvpScreenState extends State<RsvpScreen> {
                         else if (event.location!.displayLabel != null)
                           SelectableText(
                             '${event.location!.displayLabel}',
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                           )
                         else if (event.location!.address != null)
                           GestureDetector(
@@ -194,17 +171,15 @@ class _RsvpScreenState extends State<RsvpScreen> {
                                 final uri = Uri.parse(event.location!.address!);
                                 if (await canLaunchUrl(uri)) {
                                   await launchUrl(uri);
-                                }
-                                else {
+                                } else {
                                   print('Could not launch $uri');
                                 }
                               } else {
-                                final query = Uri.encodeComponent(event.location!.address!,);
+                                final query = Uri.encodeComponent(event.location!.address!);
                                 final uri = Uri.parse('https://www.google.com/maps/search/?api=1&query=$query');
                                 if (await canLaunchUrl(uri)) {
                                   await launchUrl(uri);
-                                }
-                                else {
+                                } else {
                                   print('Could not launch $uri');
                                 }
                               }
@@ -220,43 +195,26 @@ class _RsvpScreenState extends State<RsvpScreen> {
                             ),
                           ),
                       ],
-                      Text(
-                        'Date: ${dateTimeFormat.format(event.startTime)} - ${dateTimeFormat.format(event.endTime)}',
-                      ),
+                      Text('Date: ${dateTimeFormat.format(event.startTime)} - ${dateTimeFormat.format(event.endTime)}'),
                       const SizedBox(height: 16),
                       Text(
-                        'Guest: ${guest.firstName} ${guest.lastName}',
+                        'Guest: ${guest.mainContact.firstName} ${guest.mainContact.lastName}',
                         style: const TextStyle(fontSize: 18),
                       ),
                       const SizedBox(height: 16),
                       if (_hasResponded)
                         Text(
                           'You have already RSVP\'d: ${RsvpStatus.values.firstWhere((status) => status == _initialStatus).toString().split('.').last}.',
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                         ),
                       const SizedBox(height: 16),
                       DropdownButtonFormField<RsvpStatus>(
-                        value:
-                            _selectedStatus == RsvpStatus.pending
-                                ? null
-                                : _selectedStatus,
-                        decoration: const InputDecoration(
-                          labelText: 'Your RSVP',
-                          border: OutlineInputBorder(),
-                        ),
+                        value: _selectedStatus == RsvpStatus.pending ? null : _selectedStatus,
+                        decoration: const InputDecoration(labelText: 'Your RSVP', border: OutlineInputBorder()),
                         items:
-                            RsvpStatus.values
-                                .where((status) => status != RsvpStatus.pending)
-                                .map((status) {
-                                  return DropdownMenuItem(
-                                    value: status,
-                                    child: Text(status.toString().split('.').last),
-                                  );
-                                })
-                                .toList(),
+                            RsvpStatus.values.where((status) => status != RsvpStatus.pending).map((status) {
+                              return DropdownMenuItem(value: status, child: Text(status.toString().split('.').last));
+                            }).toList(),
                         onChanged: (value) {
                           setState(() {
                             _selectedStatus = value;
@@ -279,18 +237,14 @@ class _RsvpScreenState extends State<RsvpScreen> {
                                 guestId: widget.guestId,
                                 status: _selectedStatus!,
                               );
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('RSVP submitted successfully!'),
-                                ),
-                              );
-                              GoRouter.of(context).go(
-                                '/events/${widget.eventId}?guestId=${widget.guestId}',
-                              );
+                              ScaffoldMessenger.of(
+                                context,
+                              ).showSnackBar(const SnackBar(content: Text('RSVP submitted successfully!')));
+                              GoRouter.of(context).go('/events/${widget.eventId}?guestId=${widget.guestId}');
                             } catch (e) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Failed to submit RSVP: $e')),
-                              );
+                              ScaffoldMessenger.of(
+                                context,
+                              ).showSnackBar(SnackBar(content: Text('Failed to submit RSVP: $e')));
                             }
                           }
                         },

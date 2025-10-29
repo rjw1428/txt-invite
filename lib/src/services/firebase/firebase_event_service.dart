@@ -2,7 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:txt_invite/src/interfaces/event_service.dart';
 import 'package:txt_invite/src/models/event.dart';
 import 'package:txt_invite/src/models/event_status.dart';
-import 'package:txt_invite/src/models/guest.dart';
+import 'package:txt_invite/src/models/guest_group.dart';
 import 'package:txt_invite/src/models/paginated_result.dart';
 import 'package:txt_invite/src/models/rsvp.dart';
 import 'package:txt_invite/src/utils/constants.dart';
@@ -51,7 +51,11 @@ class FirebaseEventService implements EventService {
   }
 
   @override
-  Future<PaginatedResult<Event>> getActiveEvents(String uid, DateTime filterTime, DocumentSnapshot? lastDocument) async {
+  Future<PaginatedResult<Event>> getActiveEvents(
+    String uid,
+    DateTime filterTime,
+    DocumentSnapshot? lastDocument,
+  ) async {
     var query = _firestore
         .collection('events')
         .where('createdBy', isEqualTo: uid)
@@ -77,15 +81,20 @@ class FirebaseEventService implements EventService {
       return PaginatedResult(results: []);
     }
 
-    final events = snapshot.docs.map((doc) {
-      return Event.fromMap({'id': doc.id, ...doc.data()});
-    }).toList();
+    final events =
+        snapshot.docs.map((doc) {
+          return Event.fromMap({'id': doc.id, ...doc.data()});
+        }).toList();
 
     return PaginatedResult(results: events, lastDocument: snapshot.docs.last);
   }
 
   @override
-  Future<PaginatedResult<Event>> getEventHistory(String uid, DateTime filterTime, DocumentSnapshot? lastDocument) async {
+  Future<PaginatedResult<Event>> getEventHistory(
+    String uid,
+    DateTime filterTime,
+    DocumentSnapshot? lastDocument,
+  ) async {
     var query = _firestore
         .collection('events')
         .where('createdBy', isEqualTo: uid)
@@ -102,9 +111,13 @@ class FirebaseEventService implements EventService {
       return PaginatedResult(results: [], lastDocument: null);
     }
 
-    final docs = snapshot.docs.map((doc) {
-      return Event.fromMap({'id': doc.id, ...doc.data()});
-    }).where((event) => event.endTime.isBefore(filterTime) || event.status == EventStatus.cancelled).toList();
+    final docs =
+        snapshot.docs
+            .map((doc) {
+              return Event.fromMap({'id': doc.id, ...doc.data()});
+            })
+            .where((event) => event.endTime.isBefore(filterTime) || event.status == EventStatus.cancelled)
+            .toList();
 
     return PaginatedResult(results: docs, lastDocument: snapshot.docs.last);
   }
@@ -137,11 +150,7 @@ class FirebaseEventService implements EventService {
   }
 
   @override
-  Future<void> updateRsvp({
-    required String eventId,
-    required String guestId,
-    required RsvpStatus status,
-  }) async {
+  Future<void> updateRsvp({required String eventId, required String guestId, required RsvpStatus status}) async {
     final rsvp = Rsvp(id: guestId, status: status);
 
     final eventRef = _firestore.collection('events').doc(eventId);
@@ -171,40 +180,38 @@ class FirebaseEventService implements EventService {
 
   @override
   Future<void> cancelEvent(String eventId) async {
-    await _firestore.collection('events').doc(eventId).update({
-      'status': EventStatus.cancelled.toString(),
-    });
+    await _firestore.collection('events').doc(eventId).update({'status': EventStatus.cancelled.toString()});
   }
 
   @override
-  Future<List<Guest>> addGuestListToEvent(String eventId, List<Guest> guestList) async {
+  Future<List<GuestGroup>> addGuestListToEvent(String eventId, List<GuestGroup> guestList) async {
     final eventRef = _firestore.collection('events').doc(eventId);
     final guestListCollectionRef = eventRef.collection('guestList');
 
-    return Future.wait(guestList.map((guest) async {
-      final doc = guestListCollectionRef.doc();
-      final guestWithId = guest.copyWith(id: doc.id);
-      await doc.set(guestWithId.toJson());
-      return guestWithId;
-    }));
+    return Future.wait(
+      guestList.map((guest) async {
+        final doc = guestListCollectionRef.doc();
+        final guestWithId = guest.copyWith(id: doc.id);
+        await doc.set(guestWithId.toJson());
+        return guestWithId;
+      }),
+    );
   }
 
- @override
-  Future<Guest> addGuest(String eventId, Guest guest) async {
+  @override
+  Future<GuestGroup> addGuest(String eventId, GuestGroup guest) async {
     final eventRef = _firestore.collection('events').doc(eventId);
     final guestListCollectionRef = eventRef.collection('guestList');
 
     final doc = guestListCollectionRef.doc();
     final guestWithId = guest.copyWith(id: doc.id);
     await doc.set(guestWithId.toJson());
-    await eventRef.update({
-      'inviteCount': FieldValue.increment(1),
-    });
+    await eventRef.update({'inviteCount': FieldValue.increment(1)});
     return guestWithId;
   }
 
   @override
-  Future<List<Guest>> getGuests(String eventId) async {
+  Future<List<GuestGroup>> getGuests(String eventId) async {
     final eventRef = _firestore.collection('events').doc(eventId);
     final guestListCollectionRef = eventRef.collection('guestList');
     final snapshot = await guestListCollectionRef.get();
@@ -214,13 +221,13 @@ class FirebaseEventService implements EventService {
     }
 
     return snapshot.docs
-        .map((doc) => Guest.fromMap(doc.data()))
-        .where((guest) => guest.firstName != ANONYMOUS_GUEST_NAME)
+        .map((doc) => GuestGroup.fromMap(doc.data()))
+        .where((guest) => guest.mainContact.firstName != ANONYMOUS_GUEST_NAME)
         .toList();
   }
 
   @override
-  Future<Guest?> getGuest(String eventId, String guestId) async {
+  Future<GuestGroup?> getGuest(String eventId, String guestId) async {
     final guestRef = _firestore.collection('events').doc(eventId).collection('guestList').doc(guestId);
     final snapshot = await guestRef.get();
 
@@ -228,6 +235,6 @@ class FirebaseEventService implements EventService {
       return null;
     }
 
-    return Guest.fromMap(snapshot.data()!);
+    return GuestGroup.fromMap(snapshot.data()!);
   }
 }

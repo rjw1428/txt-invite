@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:txt_invite/src/models/guest.dart';
+import 'package:txt_invite/src/models/guest_group.dart';
 
 class DeviceContactSelectionScreen extends StatefulWidget {
   const DeviceContactSelectionScreen({super.key});
@@ -10,8 +10,8 @@ class DeviceContactSelectionScreen extends StatefulWidget {
 
 class _DeviceContactSelectionScreenState extends State<DeviceContactSelectionScreen> {
   // final ContactService _contactService = ContactService();
-  late Future<List<Guest>> _contactsFuture;
-  final List<Guest> _selectedGuests = [];
+  late Future<List<GuestGroup>> _contactsFuture;
+  final List<GuestGroup> _selectedGuests = [];
 
   @override
   void initState() {
@@ -33,7 +33,7 @@ class _DeviceContactSelectionScreenState extends State<DeviceContactSelectionScr
           ),
         ],
       ),
-      body: FutureBuilder<List<Guest>>(
+      body: FutureBuilder<List<GuestGroup>>(
         future: _contactsFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
@@ -49,8 +49,8 @@ class _DeviceContactSelectionScreenState extends State<DeviceContactSelectionScr
                 final guest = snapshot.data![index];
                 final isSelected = _selectedGuests.contains(guest);
                 return CheckboxListTile(
-                  title: Text('${guest.firstName ?? ''} ${guest.lastName ?? ''}'),
-                  subtitle: Text(guest.phoneNumber),
+                  title: Text(guest.mainContactName()),
+                  subtitle: Text(guest.phoneNumber()),
                   value: isSelected,
                   onChanged: (bool? value) {
                     setState(() {

@@ -36,13 +36,9 @@ class AddEditGuestScreenState extends State<AddEditGuestScreen> {
       _error = null;
     });
     try {
-      final hasPermission = await FlutterContacts.requestPermission(
-        readonly: true,
-      );
+      final hasPermission = await FlutterContacts.requestPermission(readonly: true);
       if (hasPermission) {
-        final contacts = await FlutterContacts.getContacts(
-          withProperties: true,
-        );
+        final contacts = await FlutterContacts.getContacts(withProperties: true);
         setState(() {
           _contacts = contacts;
           _isLoading = false;
@@ -79,9 +75,7 @@ class AddEditGuestScreenState extends State<AddEditGuestScreen> {
                   return const Iterable<Contact>.empty();
                 }
                 return _contacts!.where((contact) {
-                  return contact.displayName.toLowerCase().contains(
-                    textEditingValue.text.toLowerCase(),
-                  );
+                  return contact.displayName.toLowerCase().contains(textEditingValue.text.toLowerCase());
                 });
               },
               displayStringForOption: (Contact contact) => contact.displayName,
@@ -141,7 +135,6 @@ class AddEditGuestScreenState extends State<AddEditGuestScreen> {
             onPressed: () async {
               if (_formKey.currentState!.validate()) {
                 final newGuest = Guest(
-                  id: widget.guest?.id, // Use existing ID if editing
                   firstName: _firstNameController.text,
                   lastName: _lastNameController.text,
                   phoneNumber: _phoneNumberController.text,
@@ -151,10 +144,7 @@ class AddEditGuestScreenState extends State<AddEditGuestScreen> {
             },
             child: const Text('Save'),
           ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
-          ),
+          ElevatedButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
         ],
       ),
     );

@@ -6,7 +6,7 @@ import 'package:screenshot/screenshot.dart';
 import 'package:txt_invite/src/models/event.dart';
 import 'package:txt_invite/src/models/event_status.dart';
 import 'package:txt_invite/src/models/event_settings.dart';
-import 'package:txt_invite/src/models/guest.dart';
+import 'package:txt_invite/src/models/guest_group.dart';
 import 'package:txt_invite/src/models/invitation.dart';
 import 'package:txt_invite/src/models/location.dart';
 import 'package:txt_invite/src/services/api.dart';
@@ -44,24 +44,18 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
   final PageController _pageController = PageController();
   CreateEventSteps _currentPage = CreateEventSteps.eventDetails;
 
-  final List<GlobalKey<FormState>> _formKeys = List.generate(
-    6,
-    (_) => GlobalKey<FormState>(),
-  );
+  final List<GlobalKey<FormState>> _formKeys = List.generate(6, (_) => GlobalKey<FormState>());
   final ScreenshotController _screenshotController = ScreenshotController();
-  final GlobalKey<EventDetailsStepState> _eventDetailsStepKey =
-      GlobalKey<EventDetailsStepState>();
+  final GlobalKey<EventDetailsStepState> _eventDetailsStepKey = GlobalKey<EventDetailsStepState>();
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
-  final TextEditingController _locationAddressController =
-      TextEditingController();
-  final TextEditingController _locationDisplayLabelController =
-      TextEditingController();
+  final TextEditingController _locationAddressController = TextEditingController();
+  final TextEditingController _locationDisplayLabelController = TextEditingController();
   DateTime? _startTime;
   DateTime? _endTime;
   Invitation? _selectedTemplate;
   EventSettings _eventSettings = EventSettings();
-  List<Guest> _selectedGuestList = [];
+  List<GuestGroup> _selectedGuestList = [];
   Event? _event;
   bool _isLoading = false;
   Uint8List? _invitationImage;
@@ -111,8 +105,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
       return;
     }
     _ad!.fullScreenContentCallback = FullScreenContentCallback(
-      onAdShowedFullScreenContent:
-          (RewardedAd ad) => print('ad onAdShowedFullScreenContent.'),
+      onAdShowedFullScreenContent: (RewardedAd ad) => print('ad onAdShowedFullScreenContent.'),
       onAdDismissedFullScreenContent: (RewardedAd ad) {
         print('$ad onAdDismissedFullScreenContent.');
         ad.dispose();
@@ -153,9 +146,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
           _invitationImage = await _screenshotController.capture();
         } catch (e) {
           print('Error capturing screenshot: $e');
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Failed to create invitation image: $e')),
-          );
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to create invitation image: $e')));
           return;
         } finally {
           setState(() {
@@ -168,30 +159,20 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
         FocusScope.of(context).unfocus();
       }
 
-      _pageController.nextPage(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeIn,
-      );
+      _pageController.nextPage(duration: const Duration(milliseconds: 300), curve: Curves.easeIn);
       setState(() {
         _currentPage = nextStep;
       });
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Please complete all required fields before proceeding.',
-          ),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Please complete all required fields before proceeding.')));
     }
   }
 
   void _previousPage(CreateEventSteps previousStep) {
     if (_currentPage != CreateEventSteps.eventDetails) {
-      _pageController.previousPage(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOut,
-      );
+      _pageController.previousPage(duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
       setState(() {
         _currentPage = previousStep;
       });
@@ -199,8 +180,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
   }
 
   Future<void> _createEvent() async {
-    if (_formKeys[_currentPage.index].currentState != null &&
-        _formKeys[_currentPage.index].currentState!.validate()) {
+    if (_formKeys[_currentPage.index].currentState != null && _formKeys[_currentPage.index].currentState!.validate()) {
       setState(() {
         _isLoading = true;
       });
@@ -247,18 +227,13 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
         final event = await Api().events.createEvent(newEvent);
         print('Event created with ID: ${event.id}');
 
-        final updatedGuestList = await Api().events.addGuestListToEvent(
-          event.id,
-          _selectedGuestList,
-        );
+        final updatedGuestList = await Api().events.addGuestListToEvent(event.id, _selectedGuestList);
 
         print('Guest list updated with ${updatedGuestList.length} guests.');
 
         if (_eventSettings.qrCodeEnabled) {
           final qrCodeImageUrl = await generateQrCode(event);
-          return Api().events.updateEvent(
-            event.copyWith(qrCodeImageUrl: qrCodeImageUrl),
-          );
+          return Api().events.updateEvent(event.copyWith(qrCodeImageUrl: qrCodeImageUrl));
         }
 
         _pageController.animateToPage(
@@ -276,9 +251,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
         setState(() {
           _isLoading = false;
         });
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Failed to create event: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to create event: $e')));
       }
     }
   }
@@ -292,13 +265,9 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
           Column(
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 0.0,
-                  vertical: 8.0,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 0.0, vertical: 8.0),
                 child: AnimatedProgressbar(
-                  value:
-                      (_currentPage.index + 1) / CreateEventSteps.values.length,
+                  value: (_currentPage.index + 1) / CreateEventSteps.values.length,
                   height: 6,
                   backgroundColor: Colors.grey[300],
                 ),
@@ -306,8 +275,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
               Expanded(
                 child: PageView(
                   controller: _pageController,
-                  physics:
-                      const NeverScrollableScrollPhysics(), // Disable swiping
+                  physics: const NeverScrollableScrollPhysics(), // Disable swiping
                   onPageChanged: (index) {
                     setState(() {
                       _currentPage = CreateEventSteps.values[index];
@@ -320,8 +288,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                       titleController: _titleController,
                       descriptionController: _descriptionController,
                       locationAddressController: _locationAddressController,
-                      locationDisplayLabelController:
-                          _locationDisplayLabelController,
+                      locationDisplayLabelController: _locationDisplayLabelController,
                       startTime: _startTime,
                       endTime: _endTime,
                       onStartTimeChanged: (dateTime) {
@@ -346,8 +313,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                     InvitationCustomizationStep(
                       formKey: _formKeys[2],
                       selectedTemplate: Invitation(
-                        backgroundImage:
-                            _selectedTemplate?.backgroundImage ?? '',
+                        backgroundImage: _selectedTemplate?.backgroundImage ?? '',
                         textElements: [
                           TextElement(
                             content: _titleController.text,
@@ -366,8 +332,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                             y: 200,
                           ),
                           TextElement(
-                            content:
-                                "Start: ${dateTimeFormat.format(_startTime?.toLocal() ?? DateTime.now())}",
+                            content: "Start: ${dateTimeFormat.format(_startTime?.toLocal() ?? DateTime.now())}",
                             fontFace: FONTS[1],
                             size: 32,
                             color: Colors.white,
@@ -375,8 +340,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                             y: 200,
                           ),
                           TextElement(
-                            content:
-                                "End: ${dateTimeFormat.format(_endTime?.toLocal() ?? DateTime.now())}",
+                            content: "End: ${dateTimeFormat.format(_endTime?.toLocal() ?? DateTime.now())}",
                             fontFace: FONTS[1],
                             size: 32,
                             color: Colors.white,
@@ -423,10 +387,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                       settings: _eventSettings,
                       invitationImage: _invitationImage,
                     ),
-                    SmsStatusScreen(
-                      event: _event,
-                      guestList: _selectedGuestList,
-                    ),
+                    SmsStatusScreen(event: _event, guestList: _selectedGuestList),
                   ],
                 ),
               ),
@@ -437,14 +398,11 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                   children: [
                     // Do not show "Previous" button on the first step or last step
                     if (CreateEventSteps.values.indexOf(_currentPage) > 0 &&
-                        CreateEventSteps.values.indexOf(_currentPage) <
-                            CreateEventSteps.values.length - 1)
+                        CreateEventSteps.values.indexOf(_currentPage) < CreateEventSteps.values.length - 1)
                       ElevatedButton(
                         onPressed: () {
                           final previousStep =
-                              CreateEventSteps.values[CreateEventSteps.values
-                                      .indexOf(_currentPage) -
-                                  1];
+                              CreateEventSteps.values[CreateEventSteps.values.indexOf(_currentPage) - 1];
                           print('back to $previousStep');
                           _previousPage(previousStep);
                         },
@@ -452,23 +410,16 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                       )
                     else
                       const SizedBox(width: 10), // used to maintain spacing
-                    if (_currentPage != CreateEventSteps.smsStatus &&
-                        _currentPage != CreateEventSteps.confirmation)
+                    if (_currentPage != CreateEventSteps.smsStatus && _currentPage != CreateEventSteps.confirmation)
                       ElevatedButton(
                         onPressed: () {
-                          final nextStep =
-                              CreateEventSteps.values[CreateEventSteps.values
-                                      .indexOf(_currentPage) +
-                                  1];
+                          final nextStep = CreateEventSteps.values[CreateEventSteps.values.indexOf(_currentPage) + 1];
                           _nextPage(nextStep);
                         },
                         child: const Text('Next'),
                       )
                     else if (_currentPage == CreateEventSteps.confirmation)
-                      ElevatedButton(
-                        onPressed: _createEvent,
-                        child: const Text('Create Event'),
-                      )
+                      ElevatedButton(onPressed: _createEvent, child: const Text('Create Event'))
                     else if (_currentPage == CreateEventSteps.smsStatus)
                       ElevatedButton(
                         onPressed: () {
@@ -486,11 +437,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
             const Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  CircularProgressIndicator(),
-                  SizedBox(height: 16),
-                  Text('Processing...'),
-                ],
+                children: [CircularProgressIndicator(), SizedBox(height: 16), Text('Processing...')],
               ),
             ),
         ],

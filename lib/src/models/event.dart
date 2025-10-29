@@ -1,8 +1,7 @@
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:txt_invite/src/models/event_settings.dart';
 import 'package:txt_invite/src/models/event_status.dart';
-import 'package:txt_invite/src/models/guest.dart';
+import 'package:txt_invite/src/models/guest_group.dart';
 import 'package:txt_invite/src/models/location.dart';
 import 'package:txt_invite/src/models/rsvp.dart';
 
@@ -22,7 +21,7 @@ class Event {
   final int inviteCount;
   final EventStatus status;
   final EventSettings settings;
-  final List<Guest> guestList;
+  final List<GuestGroup> guestList;
   final String? qrCodeImageUrl;
   final Location? location;
   final double? invitationHeight;
@@ -77,7 +76,7 @@ class Event {
     int? inviteCount,
     EventStatus? status,
     EventSettings? settings,
-    List<Guest>? guestList,
+    List<GuestGroup>? guestList,
     String? qrCodeImageUrl,
     Location? location,
     double? invitationHeight,
@@ -124,7 +123,7 @@ class Event {
       inviteCount: map['inviteCount'] ?? 99,
       status: EventStatus.values.firstWhere((e) => e.toString() == map['status'], orElse: () => EventStatus.active),
       settings: EventSettings.fromMap(map['settings'] ?? {}),
-      guestList: (map['guestList'] as List<dynamic>?)?.map((e) => Guest.fromMap(e)).toList() ?? [],
+      guestList: (map['guestList'] as List<dynamic>?)?.map((e) => GuestGroup.fromMap(e)).toList() ?? [],
       qrCodeImageUrl: map['qrCodeImageUrl'],
       location: map['location'] != null ? Location.fromMap(Map<String, dynamic>.from(map['location'])) : null,
       invitationHeight: (map['invitationHeight'] as num?)?.toDouble() ?? 400.0,

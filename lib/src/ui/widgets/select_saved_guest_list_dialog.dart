@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:txt_invite/src/models/guest_list.dart';
+import 'package:txt_invite/src/models/guest_list_info.dart';
 import 'package:txt_invite/src/services/api.dart';
 
 class SelectSavedGuestListDialog extends StatefulWidget {
@@ -10,7 +10,7 @@ class SelectSavedGuestListDialog extends StatefulWidget {
 }
 
 class _SelectSavedGuestListDialogState extends State<SelectSavedGuestListDialog> {
-  late Future<List<GuestList>> _guestListsFuture;
+  late Future<List<GuestListInfo>> _guestListsFuture;
 
   @override
   void initState() {
@@ -23,7 +23,7 @@ class _SelectSavedGuestListDialogState extends State<SelectSavedGuestListDialog>
   Widget build(BuildContext context) {
     return AlertDialog(
       title: const Text('Select a Saved Guest List'),
-      content: FutureBuilder<List<GuestList>>(
+      content: FutureBuilder<List<GuestListInfo>>(
         future: _guestListsFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
@@ -42,7 +42,7 @@ class _SelectSavedGuestListDialogState extends State<SelectSavedGuestListDialog>
                   final guestList = snapshot.data![index];
                   return ListTile(
                     title: Text(guestList.name),
-                    subtitle: Text('${guestList.guests.length} guests'),
+                    subtitle: Text('${guestList.guests} guests'),
                     onTap: () {
                       Navigator.of(context).pop(guestList);
                     },

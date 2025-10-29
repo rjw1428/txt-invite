@@ -1,8 +1,7 @@
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:txt_invite/src/models/guest.dart';
-import 'package:txt_invite/src/models/guest_list.dart';
+import 'package:txt_invite/src/models/guest_group.dart';
+import 'package:txt_invite/src/models/guest_list_info.dart';
 import 'package:txt_invite/src/services/api.dart';
 import 'package:txt_invite/src/ui/widgets/guest_list_card.dart';
 
@@ -14,7 +13,7 @@ class GuestListScreen extends StatefulWidget {
 }
 
 class _GuestListScreenState extends State<GuestListScreen> {
-  late Future<List<GuestList>> _guestListsFuture;
+  late Future<List<GuestListInfo>> _guestListsFuture;
 
   @override
   void initState() {
@@ -27,7 +26,8 @@ class _GuestListScreenState extends State<GuestListScreen> {
     if (currentUser != null) {
       _guestListsFuture = Api().guestLists.getGuestLists(currentUser.id);
     } else {
-      _guestListsFuture = Future.value([]);     }
+      _guestListsFuture = Future.value([]);
+    }
   }
 
   Future<void> _createNewGuestList() async {
@@ -66,23 +66,13 @@ class _GuestListScreenState extends State<GuestListScreen> {
       final currentUser = Api().auth.currentUser;
       if (currentUser != null) {
         try {
-          final newGuestList = GuestList(
-            name: guestListName,
-            createdBy: currentUser.id,
-            guests: [],
-            createdAt: DateTime.now()
-          );
-          await Api().guestLists.createGuestList(newGuestList);
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Guest list created successfully!')),
-          );
+          await Api().guestLists.createGuestList([], guestListName);
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Guest list created successfully!')));
           setState(() {
             _fetchGuestLists(); // Refresh the list
           });
         } catch (e) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Failed to create guest list: $e')),
-          );
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to create guest list: $e')));
         }
       }
     }
@@ -91,33 +81,27 @@ class _GuestListScreenState extends State<GuestListScreen> {
   Future<void> _deleteGuestList(String guestListId) async {
     try {
       await Api().guestLists.deleteGuestList(guestListId);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Guest list deleted successfully!')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Guest list deleted successfully!')));
       setState(() {
         _fetchGuestLists(); // Refresh the list
       });
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to delete guest list: $e')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to delete guest list: $e')));
     }
   }
 
-  Future<void> _deleteGuest(String guestListId, Guest guest) async {
+  Future<void> _deleteGuest(String guestListId, GuestGroup guest) async {
     try {
       await Api().guestLists.deleteGuest(guestListId, guest);
       setState(() {
         _fetchGuestLists(); // Refresh the list
       });
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to delete guest: $e')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to delete guest: $e')));
     }
   }
 
-  Future<void> _saveGuest(String guestListId, Guest guest) async {
+  Future<void> _saveGuest(String guestListId, GuestGroup guest) async {
     try {
       if (guest.id == null) {
         await Api().guestLists.addGuest(guestListId, guest);
@@ -128,9 +112,7 @@ class _GuestListScreenState extends State<GuestListScreen> {
         _fetchGuestLists(); // Refresh the list
       });
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to save guest: $e')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to save guest: $e')));
     }
   }
 
@@ -146,7 +128,7 @@ class _GuestListScreenState extends State<GuestListScreen> {
         ),
         title: const Text('Manage Guest Lists'),
       ),
-      body: FutureBuilder<List<GuestList>>(
+      body: FutureBuilder<List<GuestListInfo>>(
         future: _guestListsFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
@@ -173,10 +155,7 @@ class _GuestListScreenState extends State<GuestListScreen> {
           );
         },
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _createNewGuestList,
-        child: const Icon(Icons.add),
-      ),
+      floatingActionButton: FloatingActionButton(onPressed: _createNewGuestList, child: const Icon(Icons.add)),
     );
   }
 }

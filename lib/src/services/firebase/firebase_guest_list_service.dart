@@ -1,102 +1,151 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:txt_invite/src/interfaces/guest_list_service.dart';
-import 'package:txt_invite/src/models/guest.dart';
-import 'package:txt_invite/src/models/guest_list.dart';
-import 'package:uuid/uuid.dart';
+import 'package:txt_invite/src/models/guest_group.dart';
+import 'package:txt_invite/src/models/guest_list_info.dart';
+import 'package:txt_invite/src/services/api.dart';
 
 class FirebaseGuestListService implements GuestListService {
-
   final FirebaseFirestore _firestore;
 
-  FirebaseGuestListService._internal()
-      : _firestore = FirebaseFirestore.instance;
+  FirebaseGuestListService._internal() : _firestore = FirebaseFirestore.instance;
 
   FirebaseGuestListService() : this._internal();
 
+  @override
+  Future<List<GuestListInfo>> getGuestLists(String uid) async {
+    final snapshot = await _firestore.collection('users').doc(uid).collection('guestLists').get();
+    if (snapshot.docs.isEmpty) {
+      return [];
+    }
+
+    return snapshot.docs.map((doc) => GuestListInfo.fromMap({'id': doc.id, ...doc.data()})).toList();
+  }
 
   @override
-  Future<GuestList> createGuestList(GuestList guestList) async {
-    final doc = _firestore.collection('guest_lists').doc();
-    await doc.set(guestList.toJson());
-    return guestList.copyWith(id: doc.id);
+  Future<GuestListInfo> createGuestList(List<GuestGroup> guestList, String name) async {
+    final currentUser = Api().auth.currentUser;
+    if (currentUser == null) {
+      throw Exception('No authenticated user found.');
+    }
+    final doc = _firestore.collection('users').doc(currentUser.id).collection('guestLists').doc();
+    final guestlist = GuestListInfo(
+      name: name,
+      guests: guestList.fold(0, (int sum, GuestGroup guest) => sum + (guest.subContacts?.length ?? 0) + 1),
+      created: DateTime.now(),
+    );
+    await doc.set(guestlist.toJson());
+    return guestlist.copyWith(id: doc.id);
   }
 
   @override
   Future<void> deleteGuestList(String guestListId) async {
-    await _firestore.collection('guest_lists').doc(guestListId).delete();
+    final currentUser = Api().auth.currentUser;
+    if (currentUser == null) {
+      throw Exception('No authenticated user found.');
+    }
+    await _firestore.collection('users').doc(currentUser.id).collection('guestLists').doc(guestListId).delete();
   }
 
   @override
-  Future<GuestList?> getGuestList(String guestListId) async {
-    final doc = await _firestore.collection('guest_lists').doc(guestListId).get();
-    if (doc.exists) {
-      return GuestList.fromMap({'id': doc.id, ...doc.data()!});
+  Future<List<GuestGroup>?> getGuestList(String guestListId) async {
+    final currentUser = Api().auth.currentUser;
+    if (currentUser == null) {
+      throw Exception('No authenticated user found.');
+    }
+    final snapshots =
+        await _firestore
+            .collection('users')
+            .doc(currentUser.id)
+            .collection('guestLists')
+            .doc(guestListId)
+            .collection('guests')
+            .get();
+    if (snapshots.docs.isNotEmpty) {
+      return snapshots.docs.map((doc) => GuestGroup.fromMap({'id': doc.id, ...doc.data()})).toList();
     }
     return null;
   }
 
   @override
-  Future<List<GuestList>> getGuestLists(String uid) async {
-    final snapshot = await _firestore.collection('guest_lists').where('createdBy', isEqualTo: uid).get();
-
-    if (snapshot.docs.isEmpty) {
-      return [];
+  Future<GuestGroup?> getGuest(String guestListId, String guestId) async {
+    final currentUser = Api().auth.currentUser;
+    if (currentUser == null) {
+      throw Exception('No authenticated user found.');
     }
-    
-    return snapshot.docs.map((doc) => GuestList.fromMap({'id': doc.id, ...doc.data()})).toList();
-  }
-
-  @override
-  Future<Guest?> getGuest(String guestListId, String guestId) async {
-    final doc = await _firestore.collection('guest_lists').doc(guestListId).get();
+    final doc =
+        await _firestore
+            .collection('users')
+            .doc(currentUser.id)
+            .collection('guestLists')
+            .doc(guestListId)
+            .collection('guests')
+            .doc(guestId)
+            .get();
     if (!doc.exists) {
       return null;
     }
-
-    final guestList = GuestList.fromMap(doc.data()!);
     try {
-      return guestList.guests.firstWhere((guest) => guest.id == guestId);
+      return GuestGroup.fromMap(doc.data()!);
     } catch (e) {
       return null;
     }
-    
   }
 
   @override
-  Future<void> deleteGuest(String guestListId, Guest guest) async {
-    final docRef = _firestore.collection('guest_lists').doc(guestListId);
-    await docRef.update({
-      'guests': FieldValue.arrayRemove([guest.toJson()])
-    });
+  Future<void> deleteGuest(String guestListId, GuestGroup guest) async {
+    final currentUser = Api().auth.currentUser;
+    if (currentUser == null) {
+      throw Exception('No authenticated user found.');
+    }
+    final docRef = _firestore
+        .collection('users')
+        .doc(currentUser.id)
+        .collection('guestLists')
+        .doc(guestListId)
+        .collection('guests')
+        .doc(guest.id);
+    await docRef.delete();
   }
 
   @override
-  Future<void> addGuest(String guestListId, Guest guest) async {
-    final docRef = _firestore.collection('guest_lists').doc(guestListId);
-    final newGuest = guest.copyWith(id: const Uuid().v4());
+  Future<void> addGuest(String guestListId, GuestGroup guest) async {
+    final currentUser = Api().auth.currentUser;
+    if (currentUser == null) {
+      throw Exception('No authenticated user found.');
+    }
+    final docRef =
+        _firestore
+            .collection('users')
+            .doc(currentUser.id)
+            .collection('guestLists')
+            .doc(guestListId)
+            .collection('guests')
+            .doc();
+    final newGuestGroup = guest.copyWith(id: docRef.id);
     try {
-      await docRef.update({
-        'guests': FieldValue.arrayUnion([newGuest.toJson()])
-      });
+      await docRef.set(newGuestGroup.toJson());
     } catch (e) {
       print(e);
     }
   }
 
   @override
-  Future<void> updateGuest(String guestListId, Guest guest) async {
-    final docRef = _firestore.collection('guest_lists').doc(guestListId);
+  Future<void> updateGuest(String guestListId, GuestGroup guest) async {
+    final currentUser = Api().auth.currentUser;
+    if (currentUser == null) {
+      throw Exception('No authenticated user found.');
+    }
+    final docRef = _firestore
+        .collection('users')
+        .doc(currentUser.id)
+        .collection('guestLists')
+        .doc(guestListId)
+        .collection('guests')
+        .doc(guest.id);
     final guestListSnapshot = await docRef.get();
 
     if (guestListSnapshot.exists) {
-      final guestList = GuestList.fromMap(guestListSnapshot.data()!);
-      final updatedGuests = guestList.guests.map((g) {
-        return g.id == guest.id ? guest : g;
-      }).toList();
-
-      await docRef.update({
-        'guests': updatedGuests.map((g) => g.toJson()).toList()
-      });
+      await docRef.update(guest.toJson());
     }
   }
 }

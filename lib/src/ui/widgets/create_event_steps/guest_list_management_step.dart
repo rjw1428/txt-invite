@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:txt_invite/src/models/guest.dart';
-import 'package:txt_invite/src/models/guest_list.dart';
+import 'package:txt_invite/src/models/guest_group.dart';
+import 'package:txt_invite/src/models/guest_list_info.dart';
 import 'package:txt_invite/src/ui/screens/add_edit_guest_screen.dart';
 import 'package:txt_invite/src/ui/widgets/select_saved_guest_list_dialog.dart';
 
 class GuestListManagementStep extends StatefulWidget {
-  final Function(List<Guest>) onGuestListChanged;
-  final List<Guest> guestList;
+  final Function(List<GuestGroup>) onGuestListChanged;
+  final List<GuestGroup> guestList;
   final GlobalKey<FormState> formKey;
 
   const GuestListManagementStep({
@@ -18,12 +19,11 @@ class GuestListManagementStep extends StatefulWidget {
   });
 
   @override
-  State<GuestListManagementStep> createState() =>
-      _GuestListManagementStepState();
+  State<GuestListManagementStep> createState() => _GuestListManagementStepState();
 }
 
 class _GuestListManagementStepState extends State<GuestListManagementStep> {
-  List<Guest> currentSelectedGuestList = [];
+  List<GuestGroup> currentSelectedGuestList = [];
 
   @override
   void initState() {
@@ -31,9 +31,8 @@ class _GuestListManagementStepState extends State<GuestListManagementStep> {
     currentSelectedGuestList = widget.guestList;
   }
 
-
   void addGuest() async {
-    final newGuest = await showDialog<Guest>(
+    final newGuest = await showDialog<GuestGroup>(
       context: context,
       builder: (context) {
         return AlertDialog(
@@ -53,13 +52,13 @@ class _GuestListManagementStepState extends State<GuestListManagementStep> {
     }
   }
 
-  void editGuest(Guest guest) async {
+  void editGuest(GuestGroup guest) async {
     final updatedGuest = await showDialog<Guest>(
       context: context,
       builder: (context) {
         return AlertDialog(
           content: AddEditGuestScreen(
-            guest: guest,
+            guest: guest.mainContact,
             onSave: (guest) async {
               // This onSave is for the single guest, not the list
             },
@@ -69,9 +68,11 @@ class _GuestListManagementStepState extends State<GuestListManagementStep> {
     );
     if (updatedGuest != null) {
       setState(() {
-        final index = currentSelectedGuestList.indexWhere((g) => g.id == updatedGuest.id);
+        final index = currentSelectedGuestList.indexWhere((g) => g.id == guest.id);
         if (index != -1) {
-          currentSelectedGuestList[index] = updatedGuest;
+          final guestGroup = currentSelectedGuestList[index];
+          final updatedGuestGroup = guestGroup.copyWith(mainContact: updatedGuest);
+          currentSelectedGuestList[index] = updatedGuestGroup;
         }
       });
       widget.onGuestListChanged(currentSelectedGuestList);
@@ -98,8 +99,8 @@ class _GuestListManagementStepState extends State<GuestListManagementStep> {
                           final guest = currentSelectedGuestList[index];
                           return ListTile(
                             onTap: () => editGuest(guest),
-                            title: Text('${guest.firstName} ${guest.lastName}'),
-                            subtitle: Text(guest.phoneNumber),
+                            title: Text(guest.mainContactName()),
+                            subtitle: Text(guest.phoneNumber()),
                             trailing: IconButton(
                               icon: const Icon(Icons.delete),
                               onPressed: () {
@@ -130,23 +131,20 @@ class _GuestListManagementStepState extends State<GuestListManagementStep> {
               enabled: false,
             ),
             const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: addGuest,
-              child: const Text('Add Guest'),
-            ),
+            ElevatedButton(onPressed: addGuest, child: const Text('Add Guest')),
             const SizedBox(height: 8), // Add some spacing
             ElevatedButton(
               onPressed: () async {
-                final selectedGuestList = await showDialog<GuestList>(
+                final selectedGuestList = await showDialog<GuestListInfo>(
                   context: context,
                   builder: (context) => const SelectSavedGuestListDialog(),
                 );
-                if (selectedGuestList != null) {
-                  setState(() {
-                    currentSelectedGuestList = selectedGuestList.guests;
-                  });
-                  widget.onGuestListChanged(currentSelectedGuestList);
-                }
+                // if (selectedGuestList != null) {
+                //   setState(() {
+                //     currentSelectedGuestList = selectedGuestList.guests;
+                //   });
+                //   widget.onGuestListChanged(currentSelectedGuestList);
+                // }
               },
               child: const Text('Select from Saved Guest List'),
             ),

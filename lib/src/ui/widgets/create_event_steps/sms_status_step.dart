@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:txt_invite/src/models/event.dart';
-import 'package:txt_invite/src/models/guest.dart';
+import 'package:txt_invite/src/models/guest_group.dart';
 import 'package:txt_invite/src/services/api.dart';
 
 enum SmsStatus { pending, sending, sent, failed }
@@ -9,13 +9,9 @@ const MESSAGE_DELAY_SECONDS = Duration(seconds: 3);
 
 class SmsStatusScreen extends StatefulWidget {
   final Event? event;
-  final List<Guest>? guestList;
+  final List<GuestGroup>? guestList;
 
-  const SmsStatusScreen({
-    super.key,
-    required this.event,
-    required this.guestList,
-  });
+  const SmsStatusScreen({super.key, required this.event, required this.guestList});
 
   @override
   State<SmsStatusScreen> createState() => _SmsStatusScreenState();
@@ -37,8 +33,7 @@ class _SmsStatusScreenState extends State<SmsStatusScreen> {
   Future<void> _sendSmsMessages() async {
     setState(() => _retry = false);
     for (final guest in widget.guestList ?? []) {
-      if (_smsStatus[guest.id!] == SmsStatus.sent ||
-          _smsStatus[guest.id!] == SmsStatus.sending) {
+      if (_smsStatus[guest.id!] == SmsStatus.sent || _smsStatus[guest.id!] == SmsStatus.sending) {
         continue; // Skip already sent or sending guests
       }
 
@@ -58,9 +53,7 @@ class _SmsStatusScreenState extends State<SmsStatusScreen> {
             _smsStatus[guest.id!] = SmsStatus.sent;
           });
         }
-        await Future.delayed(
-          MESSAGE_DELAY_SECONDS,
-        ); // Delay to let messages send
+        await Future.delayed(MESSAGE_DELAY_SECONDS); // Delay to let messages send
       } catch (e) {
         setState(() {
           _retry = true;
@@ -76,10 +69,7 @@ class _SmsStatusScreenState extends State<SmsStatusScreen> {
       padding: const EdgeInsets.all(16.0),
       child: Column(
         children: [
-          const Text(
-            'Sending Invite Messages',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-          ),
+          const Text('Sending Invite Messages', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
           Expanded(
             child: ListView.builder(
               itemCount: widget.guestList?.length ?? 0,
@@ -87,8 +77,8 @@ class _SmsStatusScreenState extends State<SmsStatusScreen> {
                 final guest = widget.guestList?[index];
                 final status = _smsStatus[guest?.id!];
                 return ListTile(
-                  title: Text('${guest?.firstName} ${guest?.lastName}'),
-                  subtitle: Text(guest?.phoneNumber ?? ''),
+                  title: Text('${guest?.mainContact.firstName} ${guest?..mainContact.lastName}'),
+                  subtitle: Text(guest?.mainContact.phoneNumber ?? ''),
                   trailing: Icon(
                     status == SmsStatus.sent
                         ? Icons.check_circle
@@ -106,11 +96,7 @@ class _SmsStatusScreenState extends State<SmsStatusScreen> {
               },
             ),
           ),
-          if (_retry)
-            ElevatedButton(
-              onPressed: _sendSmsMessages,
-              child: const Text('Retry Failed Messages'),
-            ),
+          if (_retry) ElevatedButton(onPressed: _sendSmsMessages, child: const Text('Retry Failed Messages')),
         ],
       ),
     );

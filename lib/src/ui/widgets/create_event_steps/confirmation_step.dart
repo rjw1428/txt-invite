@@ -2,8 +2,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_linkify/flutter_linkify.dart';
 import 'package:txt_invite/src/models/event_settings.dart';
-import 'package:txt_invite/src/models/guest.dart';
-import 'package:txt_invite/src/models/guest_list.dart';
+import 'package:txt_invite/src/models/guest_group.dart';
 import 'package:txt_invite/src/models/location.dart';
 import 'package:txt_invite/src/services/api.dart';
 import 'package:txt_invite/src/utils/constants.dart';
@@ -16,7 +15,7 @@ class ConfirmationStep extends StatefulWidget {
   final DateTime? startTime;
   final DateTime? endTime;
   final EventSettings settings;
-  final List<Guest> guestList;
+  final List<GuestGroup> guestList;
   final Uint8List? invitationImage;
   final Location? location;
 
@@ -38,8 +37,7 @@ class ConfirmationStep extends StatefulWidget {
 }
 
 class _ConfirmationStepState extends State<ConfirmationStep> {
-  final TextEditingController _guestListNameController =
-      TextEditingController();
+  final TextEditingController _guestListNameController = TextEditingController();
 
   @override
   void dispose() {
@@ -55,25 +53,14 @@ class _ConfirmationStepState extends State<ConfirmationStep> {
         key: widget.formKey,
         child: ListView(
           children: [
-            const Text(
-              'Confirm Event Details',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
+            const Text('Confirm Event Details', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
             if (widget.invitationImage != null)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 16.0),
-                child: Image.memory(
-                  widget.invitationImage!,
-                  width: 400,
-                  height: 300,
-                  fit: BoxFit.cover,
-                ),
+                child: Image.memory(widget.invitationImage!, width: 400, height: 300, fit: BoxFit.cover),
               ),
             const SizedBox(height: 16),
-            SelectableText(
-              widget.title,
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-            ),
+            SelectableText(widget.title, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             SelectableLinkify(
               onOpen: (link) async {
@@ -90,14 +77,10 @@ class _ConfirmationStepState extends State<ConfirmationStep> {
             if (widget.location != null) ...[
               const SizedBox(height: 8),
               const Text('Location:', style: TextStyle(fontSize: 18)),
-              if (widget.location!.address == null ||
-                  widget.location!.address!.isEmpty)
+              if (widget.location!.address == null || widget.location!.address!.isEmpty)
                 SelectableText(
                   '${widget.location!.displayLabel}',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                 )
               else
                 GestureDetector(
@@ -110,12 +93,8 @@ class _ConfirmationStepState extends State<ConfirmationStep> {
                         print('Could not launch $uri');
                       }
                     } else {
-                      final query = Uri.encodeComponent(
-                        widget.location!.address!,
-                      );
-                      final uri = Uri.parse(
-                        'https://www.google.com/maps/search/?api=1&query=$query',
-                      );
+                      final query = Uri.encodeComponent(widget.location!.address!);
+                      final uri = Uri.parse('https://www.google.com/maps/search/?api=1&query=$query');
                       if (await canLaunchUrl(uri)) {
                         await launchUrl(uri);
                       } else {
@@ -124,7 +103,7 @@ class _ConfirmationStepState extends State<ConfirmationStep> {
                     }
                   },
                   child: Text(
-                    '${widget.location?.displayLabel?.isEmpty ?? true ? widget.location!.address : widget.location!.displayLabel}',
+                    '${widget.location?.displayLabel ?? widget.location!.address}',
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -143,27 +122,14 @@ class _ConfirmationStepState extends State<ConfirmationStep> {
               'Ends: ${dateTimeFormat.format(widget.endTime!.toLocal())}',
               style: const TextStyle(fontSize: 14),
             ),
-            Text(
-              'Allow Comments: ${widget.settings.allowComments ? 'Yes' : 'No'}',
-            ),
-            Text(
-              'Guest List Visible: ${widget.settings.guestListVisible ? 'Yes' : 'No'}',
-            ),
-            Text(
-              'RSVP Required: ${widget.settings.rsvpRequired ? 'Yes' : 'No'}',
-            ),
-            Text(
-              'Generate QR Code: ${widget.settings.qrCodeEnabled ? 'Yes' : 'No'}',
-            ),
+            Text('Allow Comments: ${widget.settings.allowComments ? 'Yes' : 'No'}'),
+            Text('Guest List Visible: ${widget.settings.guestListVisible ? 'Yes' : 'No'}'),
+            Text('RSVP Required: ${widget.settings.rsvpRequired ? 'Yes' : 'No'}'),
+            Text('Generate QR Code: ${widget.settings.qrCodeEnabled ? 'Yes' : 'No'}'),
             const SizedBox(height: 16),
-            const Text(
-              'Guest List:',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
+            const Text('Guest List:', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
-            ...widget.guestList.map(
-              (guest) => Text("${guest.firstName} ${guest.lastName}"),
-            ),
+            ...widget.guestList.map((guest) => Text("${guest.mainContact.firstName} ${guest.mainContact.lastName}")),
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: () => _showSaveGuestListDialog(context),
@@ -197,34 +163,24 @@ class _ConfirmationStepState extends State<ConfirmationStep> {
               child: const Text('Save'),
               onPressed: () async {
                 if (_guestListNameController.text.isNotEmpty) {
-                  final newGuestList = GuestList(
-                    name: _guestListNameController.text,
-                    guests: widget.guestList,
-                    createdBy: Api().auth.currentUser!.id,
-                    createdAt: DateTime.now(),
-                  );
                   try {
-                    await Api().guestLists.createGuestList(newGuestList);
+                    await Api().guestLists.createGuestList(widget.guestList, _guestListNameController.text);
                     // Optionally show a success message
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Guest list saved successfully!'),
-                      ),
-                    );
+                    ScaffoldMessenger.of(
+                      context,
+                    ).showSnackBar(const SnackBar(content: Text('Guest list saved successfully!')));
                     Navigator.of(context).pop();
                   } catch (e) {
                     // Optionally show an error message
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Failed to save guest list: $e')),
-                    );
+                    ScaffoldMessenger.of(
+                      context,
+                    ).showSnackBar(SnackBar(content: Text('Failed to save guest list: $e')));
                   }
                 } else {
                   // Show a message if the name is empty
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Guest list name cannot be empty.'),
-                    ),
-                  );
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(const SnackBar(content: Text('Guest list name cannot be empty.')));
                 }
               },
             ),

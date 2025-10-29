@@ -1,13 +1,13 @@
-import 'package:txt_invite/src/models/guest.dart';
-import 'package:txt_invite/src/models/guest_list.dart';
+import 'package:txt_invite/src/models/guest_group.dart';
+import 'package:txt_invite/src/models/guest_list_info.dart';
 
 abstract class GuestListService {
-  Future<GuestList> createGuestList(GuestList guestList);
-  Future<List<GuestList>> getGuestLists(String uid);
+  Future<List<GuestListInfo>> getGuestLists(String uid);
+  Future<GuestListInfo> createGuestList(List<GuestGroup> guestList, String name);
   Future<void> deleteGuestList(String id);
-  Future<GuestList?> getGuestList(String eventId);
-  Future<Guest?> getGuest(String eventId, String guestId);
-  Future<void> deleteGuest(String eventId, Guest guest);
-  Future<void> addGuest(String eventId, Guest guest);
-  Future<void> updateGuest(String eventId, Guest guest);
+  Future<List<GuestGroup>?> getGuestList(String eventId);
+  Future<GuestGroup?> getGuest(String eventId, String guestId);
+  Future<void> deleteGuest(String eventId, GuestGroup guest);
+  Future<void> addGuest(String eventId, GuestGroup guest);
+  Future<void> updateGuest(String eventId, GuestGroup guest);
 }

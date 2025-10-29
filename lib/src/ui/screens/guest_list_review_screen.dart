@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:txt_invite/src/models/guest.dart';
-
+import 'package:txt_invite/src/models/guest_group.dart';
 
 class GuestListReviewScreen extends StatefulWidget {
-  final List<Guest> initialGuests;
+  final List<GuestGroup> initialGuests;
 
   const GuestListReviewScreen({super.key, required this.initialGuests});
 
@@ -14,7 +13,7 @@ class GuestListReviewScreen extends StatefulWidget {
 class _GuestListReviewScreenState extends State<GuestListReviewScreen> {
   final TextEditingController _guestListNameController = TextEditingController();
   // final GuestListService _guestListService = GuestListService();
-  late List<Guest> _guests;
+  late List<GuestGroup> _guests;
 
   @override
   void initState() {
@@ -36,16 +35,14 @@ class _GuestListReviewScreenState extends State<GuestListReviewScreen> {
 
   void _saveGuestList() async {
     if (_guestListNameController.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a name for the guest list.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Please enter a name for the guest list.')));
       return;
     }
 
     if (_guests.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Guest list cannot be empty.')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Guest list cannot be empty.')));
       return;
     }
 
@@ -56,23 +53,17 @@ class _GuestListReviewScreenState extends State<GuestListReviewScreen> {
 
     try {
       // await _guestListService.saveGuestList(newGuestList);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Guest list saved successfully!')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Guest list saved successfully!')));
       Navigator.popUntil(context, (route) => route.isFirst); // Go back to the first screen
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to save guest list: $e')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to save guest list: $e')));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Review Guest List'),
-      ),
+      appBar: AppBar(title: const Text('Review Guest List')),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
@@ -86,27 +77,25 @@ class _GuestListReviewScreenState extends State<GuestListReviewScreen> {
             ),
             const SizedBox(height: 20),
             Expanded(
-              child: _guests.isEmpty
-                  ? const Center(child: Text('No guests added yet.'))
-                  : ListView.builder(
-                      itemCount: _guests.length,
-                      itemBuilder: (context, index) {
-                        final guest = _guests[index];
-                        return ListTile(
-                          title: Text('${guest.firstName ?? ''} ${guest.lastName ?? ''}'),
-                          subtitle: Text(guest.phoneNumber),
-                          trailing: IconButton(
-                            icon: const Icon(Icons.remove_circle),
-                            onPressed: () => _removeGuest(index),
-                          ),
-                        );
-                      },
-                    ),
+              child:
+                  _guests.isEmpty
+                      ? const Center(child: Text('No guests added yet.'))
+                      : ListView.builder(
+                        itemCount: _guests.length,
+                        itemBuilder: (context, index) {
+                          final guest = _guests[index];
+                          return ListTile(
+                            title: Text('${guest.mainContact.firstName ?? ''} ${guest.mainContact.lastName ?? ''}'),
+                            subtitle: Text(guest.mainContact.phoneNumber ?? ''),
+                            trailing: IconButton(
+                              icon: const Icon(Icons.remove_circle),
+                              onPressed: () => _removeGuest(index),
+                            ),
+                          );
+                        },
+                      ),
             ),
-            ElevatedButton(
-              onPressed: _saveGuestList,
-              child: const Text('Save Guest List'),
-            ),
+            ElevatedButton(onPressed: _saveGuestList, child: const Text('Save Guest List')),
           ],
         ),
       ),
